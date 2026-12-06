@@ -12,10 +12,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TCG Tintomax">
 <meta property="og:title" content="TCG Tintomax">
+<meta property="og:description" content="Jogo de cartas da Tintomax. Toque para duelar.">
 <meta property="og:image" content="https://rodrigorosatintomax.github.io/tcg-tintomax/thumb.png">
 <meta property="og:url" content="https://rodrigorosatintomax.github.io/tcg-tintomax/">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:description" content="Jogo de cartas da Tintomax. Toque para duelar.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -50,6 +50,29 @@ h3{font:700 17px Cinzel;margin:18px 0 8px;color:var(--gold)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 </style>
 
+<style>
+/* ===== academia / coach ===== */
+#coach{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 16px));z-index:58;background:linear-gradient(#fffaf0,#ffeec2);color:#2a1a00;border:2px solid var(--gold);border-radius:14px;padding:10px 12px 12px;box-shadow:0 12px 32px #000c;font:15px/1.4 Barlow;display:grid;gap:8px}
+#coach.top{top:max(8px,env(safe-area-inset-top))}#coach.bottom{bottom:calc(var(--cw)*1.4 + 70px)}
+#coach.pop{animation:cpop .35s cubic-bezier(.2,1.4,.4,1)}@keyframes cpop{from{transform:translateX(-50%) scale(.85);opacity:0}}
+#coach .ch{display:flex;align-items:center;gap:8px;font:700 13px 'Barlow Condensed';color:#7a4a00;letter-spacing:.03em}
+#coach .ch b{flex:1}#coach .cav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#e8343f,#7a0b10);color:#ffd77a;font:900 11px Cinzel}
+#coach .cst{opacity:.7}#coach [data-cn=x]{width:32px;height:32px;border-radius:8px;color:#7a4a00;font-size:16px}
+#coach .cx b{color:#a5121c}#coach .btn{justify-self:end;min-width:120px}
+.coach-hl{outline:3px solid #ffd24d!important;outline-offset:3px;border-radius:8px;animation:hlp 1s ease-in-out infinite;position:relative;z-index:6}
+@keyframes hlp{50%{outline-color:#fff;box-shadow:0 0 22px #ffd24d}}
+.tutban{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;text-align:left;width:100%;padding:14px;border-radius:16px;background:linear-gradient(135deg,#ffd77a,#f2a12e 45%,#e8343f);color:#2a0d00;border:2px solid #fff3c8;box-shadow:0 8px 28px #e8343f66,inset 0 1px 0 #fff8;animation:tglow 2.4s ease-in-out infinite}
+@keyframes tglow{50%{box-shadow:0 8px 36px #ffd24daa,inset 0 1px 0 #fff8}}
+.tutban .ti{grid-row:span 2;width:46px;height:46px;border-radius:12px;background:#2a0d00;color:#ffd77a;display:grid;place-items:center;font:900 18px Cinzel}
+.tutban b{font:900 19px Cinzel}.tutban small{grid-column:2;font:600 14px 'Barlow Condensed';opacity:.85}.tutban em{grid-row:span 2;grid-column:3;font:700 15px 'Barlow Condensed';font-style:normal;background:#2a0d00;color:#ffd77a;padding:6px 10px;border-radius:99px}
+.prog{height:8px;border-radius:4px;background:#ffffff26;overflow:hidden}.prog i{display:block;height:100%;background:linear-gradient(90deg,#ffd24d,#e8343f)}.prog.big{height:12px}
+.lessons{display:grid;gap:10px}
+.lesson{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border-radius:14px;background:#151a2b;border:1px solid #2b3250;min-height:64px}
+.lesson .ln{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font:900 17px Cinzel;background:#232a45}
+.lesson .lt{flex:1;display:grid}.lesson .lt b{font:700 17px Cinzel}.lesson .lt small{color:var(--mut);font-size:13px}
+.lesson .lgo{font:700 14px 'Barlow Condensed';color:var(--mut)}
+.lesson.ok .ln{background:var(--green);color:#002a14}.lesson.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 6px 20px #f2c14e33}.lesson.now .ln{background:var(--gold);color:#241500}.lesson.now .lgo{color:var(--gold)}.lesson.lock{opacity:.5}
+</style>
 <div id="app"></div>
 
 <style>
@@ -572,12 +595,12 @@ function hasEquipFlag(m,f){for(const q of [0,1])for(const s of PL(q).sz)if(s&&s.
 function lose(p,why){G.over=true;G.winner=opp(p);G.why=why;throw new GameOver()}
 
 function rngOf(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function newGame(d0,d1,mode,seed,names){
- UID=0;const rng=rngOf(seed==null?(Math.random()*2147483647|0):seed);const mkP=(name,deck,isAI,i)=>({name,lp:8000,deck:shuffle(deck.main.map(id=>mk(id,i)),rng),extra:deck.extra.map(id=>mk(id,i)),hand:[],grave:[],mz:[null,null,null,null,null],sz:[null,null,null,null,null],isAI,deckName:deck.name});
+function newGame(d0,d1,mode,seed,names,opts={}){
+ UID=0;const rng=rngOf(seed==null?(Math.random()*2147483647|0):seed);const mkP=(name,deck,isAI,i)=>({name,lp:8000,deck:opts.fixed?deck.main.map(id=>mk(id,i)).reverse():shuffle(deck.main.map(id=>mk(id,i)),rng),extra:deck.extra.map(id=>mk(id,i)),hand:[],grave:[],mz:[null,null,null,null,null],sz:[null,null,null,null,null],isAI,deckName:deck.name});
  const n0=names?names[0]:mode==='hot'?'Jogador 1':mode==='auto'?'IA Azul':'Você',n1=names?names[1]:mode==='hot'?'Jogador 2':'Rival (IA)';
  G={mode,rng,me:0,seq:0,sanit:[-1,-1],turn:0,active:rng()<.5?0:1,phase:'draw',normalSummoned:false,battleEnded:false,log:[],over:false,busy:false,fx:{},
   players:[mkP(n0,d0,mode==='auto',0),mkP(n1,d1,mode==='ai'||mode==='auto',1)]};
- G.active=opp(G.active);
+ G.active=opp(G.active);G.hs=opts.hs||[5,5];if(opts.first!=null)G.active=opp(opts.first);if(opts.lp1)G.players[1].lp=opts.lp1;
 }
 const viewer=()=>G.mode==='hot'?G.active:G.mode==='net'?G.me:0;
 
@@ -675,7 +698,7 @@ async function doRitual(p){const pl=PL(p);const rm=pl.hand.find(c=>D(c.id).type=
 let phaseResolve=null;
 const nextPhase=()=>new Promise(r=>phaseResolve=r);
 async function gameLoop(){try{
- for(let i=0;i<5;i++){for(const q of [0,1])PL(q).hand.push(PL(q).deck.pop());AU.sfx('draw');render();await wait(110)}
+ for(let i=0;i<Math.max(...G.hs);i++){for(const q of [0,1])if(i<G.hs[q])PL(q).hand.push(PL(q).deck.pop());AU.sfx('draw');render();await wait(110)}
  while(true){
   G.turn++;G.active=opp(G.active);G.normalSummoned=false;G.battleEnded=false;const p=G.active,pl=PL(p);
   for(const q of [0,1])for(const m of PL(q).mz)if(m){m.protUsed=false;if(q===p){m.attacked=false;m.posChanged=false}}
@@ -762,7 +785,7 @@ function fullCard(d,inst){const r=RAR[d.rar];const mon=isMon({id:d.id});
 
 /* ======================= RENDER: BOARD ======================= */
 function render(){if(!G||!$('#board'))return;const v=viewer(),me=PL(v),op=PL(opp(v));const human=!PL(G.active).isAI&&G.mode!=='auto';const myTurn=G.active===v&&human&&(G.mode!=='net'||!!G.actRes);
- const zone=(pl,arr,isMe,kind)=>`<div class="row">${arr.map((x,i)=>{if(!x)return`<div class="slot"></div>`;const hid=!x.faceUp&&!isMe;const def=kind==='m'&&x.pos==='def';let cls='';
+ const zone=(pl,arr,isMe,kind)=>`<div class="row" data-z="${isMe?'m':'o'}${kind}">${arr.map((x,i)=>{if(!x)return`<div class="slot"></div>`;const hid=!x.faceUp&&!isMe;const def=kind==='m'&&x.pos==='def';let cls='';
   if(isMe&&myTurn&&kind==='m'&&canAttack(v,x)&&!G.busy)cls='can';
   return`<div class="slot ${def?'def':''} ${cls}" data-uid="${x.uid}">${cardHTML(x,{hidden:!x.faceUp&&(hid||kind==='s'||kind==='m'),cls:(x.attacked&&G.active===x.owner&&G.phase==='battle')?'done':''}).replace('class="card back','class="card back'+(isMe&&!x.faceUp?' mine':''))}</div>`}).join('')}</div>`;
  const bar=(pl,isMe)=>{const i=G.players.indexOf(pl);return`<div class="pbar" id="pb${i}"><span class="who">${esc(pl.name)}</span>${G.sanit[i]>=G.turn?`<span class="sanchip">Sanitizado ${Math.max(1,Math.ceil((G.sanit[i]-G.turn+1)/2))}r</span>`:''}<div class="lp ${isMe?'me':''}"><i style="width:${Math.min(100,pl.lp/80)}%"></i><b>${pl.lp}</b></div><div class="piles"><button class="pile" data-pile="deck" data-p="${i}">Deck<b>${pl.deck.length}</b></button><button class="pile" data-pile="grave" data-p="${i}">Desc.<b>${pl.grave.length}</b></button><button class="pile" data-pile="extra" data-p="${i}">Fus.<b>${pl.extra.length}</b></button></div></div>`};
@@ -777,7 +800,7 @@ function render(){if(!G||!$('#board'))return;const v=viewer(),me=PL(v),op=PL(opp
   `<div class="ctrls"><button class="btn ic" id="bmenu" aria-label="Menu">☰</button>${ctr}</div>`;
  // show own face-down cards to owner
  for(const el of document.querySelectorAll('.card.back.mine')){const x=findUid(+el.dataset.uid);if(x){el.outerHTML=cardHTML(x,{cls:'mine-fd'}).replace('class="card','style="filter:brightness(.62) saturate(.6)" class="card')}}
- G.fx={}}
+ G.fx={};if(TUT)tutTick()}
 function findUid(u){for(const p of G.players)for(const k of ['hand','grave','deck','extra','mz','sz'])for(const x of p[k])if(x&&x.uid===u)return x;return null}
 function fxOn(uid,cls){const e=document.querySelector(`.card[data-uid="${uid}"]`);if(e){e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}}
 function floatTxt(p,t,c){if(AUTOTEST)return;const b=document.getElementById('pb'+p);const r=b?b.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0};const e=document.createElement('div');e.className='float '+c;e.textContent=t;e.style.left=(r.left+r.width/2)+'px';e.style.top=(r.top-6)+'px';document.body.append(e);setTimeout(()=>e.remove(),1200)}
@@ -820,7 +843,7 @@ function gameMenu(){const m=modal(`<h4>Partida</h4><div class="acts"><button cla
 function showLog(){modal(`<h4>Histórico</h4><div class="loglist">${G.log.slice().reverse().map(l=>`<div class="t${l.p}">T${l.t} · ${esc(l.msg)}</div>`).join('')}</div><div class="acts"><button class="btn" data-x>Fechar</button></div>`,(e,m)=>{if(e.target.closest('[data-x]')||e.target===m)m.remove()})}
 function soundPanel(){const m=modal(`<h4>Áudio</h4><div class="slider"><label for="vm">Música</label><input id="vm" type="range" min="0" max="1" step=".05" value="${AU.musV}"></div><div class="slider"><label for="vs">Efeitos</label><input id="vs" type="range" min="0" max="1" step=".05" value="${AU.sfxV}"></div><p class="mut" style="font-size:13px">Toda a trilha e os efeitos são sintetizados ao vivo pelo navegador. No iPhone, desligue o modo silencioso para ouvir.</p><div class="acts"><button class="btn" data-t>Testar efeitos</button><button class="btn" data-x>Fechar</button></div>`,(e,mm)=>{if(e.target.closest('[data-x]')||e.target===mm)mm.remove();if(e.target.closest('[data-t]')){AU.init();['summon','attack','hit','trap','spell'].forEach((s,i)=>setTimeout(()=>AU.sfx(s),i*450))}});
  m.querySelector('#vm').oninput=e=>{AU.musV=+e.target.value;AU.setVol()};m.querySelector('#vs').oninput=e=>{AU.sfxV=+e.target.value;AU.setVol();AU.sfx('click')}}
-function endGame(){if(G.ended)return;G.ended=true;render();const w=G.winner;const v=viewer();let title,win;
+function endGame(){if(G.ended)return;if(TUT&&(LASTM&&LASTM.mode==='tut'||TUT.n===5)){G.ended=true;render();tutEnd(G.winner===0);return}G.ended=true;render();const w=G.winner;const v=viewer();let title,win;
  if(w===-1){title='Empate';win=null}else if(G.mode==='net'){win=w===G.me;title=win?'Vitória!':'Derrota'}else if(G.mode==='ai'){win=w===0;title=win?'Vitória!':'Derrota';if(win)REC.w++;else REC.l++;store.set('rec',REC)}else{title=`${PL(w).name} venceu!`;win=true}
  AU.sfx(win===false?'lose':'win');AU.intensity=0;
  if(AUTOTEST){window.__results=window.__results||[];window.__results.push({w,why:G.why,turn:G.turn,decks:[PL(0).deckName,PL(1).deckName],fus:G.log.filter(l=>l.msg.includes('por Fusão')).length,rit:G.log.filter(l=>l.msg.includes('por Ritual')).length,trap:G.log.filter(l=>l.msg.includes('armadilha')).length,eq:G.log.filter(l=>l.msg.includes('equipada')).length});setTimeout(()=>autoNext(),0);return}
@@ -832,9 +855,10 @@ let LASTM=null;
 function startMatch(d0,d1,mode){LASTM={d0,d1,mode};SPEED=AUTOTEST?0:(store.get('fast',false)?.55:1);newGame(d0,d1,mode);app.innerHTML=`<div class="scr"><div id="board"></div></div>`;AU.music('battle');updateIntensity();render();gameLoop()}
 function screenSplash(){app.innerHTML=`<div class="scr"><div class="splash"><div class="drip">${Array.from({length:14},(_,i)=>`<i style="left:${(i*7.3+3)%100}%;height:${30+(i*37)%60}%;background:linear-gradient(${['#e8343f','#f2c14e','#4fa3ff','#3fcf8e','#a67cff'][i%5]},transparent);animation-delay:-${(i*.9)%7}s;animation-duration:${6+i%5}s"></i>`).join('')}</div><div class="logo">TINTOMAX<small>TRADING CARD GAME</small></div><span class="tag">Protótipo Alpha · cartas provisórias</span><button class="btn pri" id="go" style="min-width:240px;min-height:56px;font-size:20px">Tocar para entrar</button><p class="mut" style="font-size:13px">Com trilha e efeitos sonoros — aumente o volume.</p></div></div>`;
  $('#go').onclick=()=>{AU.init();AU.sfx('summon');AU.music('menu');screenMenu()}}
-function screenMenu(){AU.music('menu');G=null;app.innerHTML=`<div class="scr"><div class="splash"><div class="logo">TINTOMAX<small>TRADING CARD GAME</small></div><div class="rec">Vitórias ${REC.w} · Derrotas ${REC.l}</div><div class="menu">
- <button class="btn pri" data-s="play">⚔ Duelar contra a IA</button><button class="btn gold" data-s="pvp">PvP online · cada um no seu celular</button><button class="btn" data-s="hot">2 jogadores (mesmo aparelho)</button><button class="btn" data-s="demo">Assistir IA × IA</button><button class="btn" data-s="col">Coleção</button><button class="btn" data-s="book">Livro de Combinações</button><button class="btn" data-s="build">Montar meu deck</button><button class="btn" data-s="rules">Regras</button><button class="btn" data-s="snd">Áudio e velocidade</button></div></div></div>`;
- app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{AU.sfx('click');const s=b.dataset.s;if(s==='play')screenDecks('ai');if(s==='hot')screenDecks('hot');if(s==='pvp')screenPvP();if(s==='demo'){const k=Object.keys(DECKS);const a=k[Math.random()*3|0];let c=k[Math.random()*3|0];if(c===a)c=k[(k.indexOf(a)+1)%3];startMatch(DECKS[a],DECKS[c],'auto')}if(s==='col')screenCollection();if(s==='book')screenBook();if(s==='build')screenBuilder();if(s==='rules')screenRules();if(s==='snd')settings()})}
+function screenMenu(){clearCoach();TUT=null;AU.music('menu');G=null;const td=store.get('tut',0);app.innerHTML=`<div class="scr"><div class="splash" style="overflow-y:auto;justify-content:safe center"><div class="logo">TINTOMAX<small>TRADING CARD GAME</small></div><div class="rec">Vitórias ${REC.w} · Derrotas ${REC.l}</div><div class="menu">
+ <button class="tutban" data-s="tut"><span class="ti">TX</span><b>Academia Tintomax</b><em>${td}/5</em><small>${td>=5?"Concluída! Reveja quando quiser":td?"Continue: "+LESSONS[td].t:"Comece aqui: aprenda jogando em 5 lições"}</small></button> <button class="btn pri" data-s="play">⚔ Duelar contra a IA</button><button class="btn gold" data-s="pvp">PvP online · cada um no seu celular</button><button class="btn" data-s="hot">2 jogadores (mesmo aparelho)</button><button class="btn" data-s="demo">Assistir IA × IA</button><button class="btn" data-s="col">Coleção</button><button class="btn" data-s="book">Livro de Combinações</button><button class="btn" data-s="build">Montar meu deck</button><button class="btn" data-s="rules">Regras</button><button class="btn" data-s="snd">Áudio e velocidade</button></div></div></div>`;
+ app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{AU.sfx('click');const s=b.dataset.s;if(s==='tut')screenAcademy();if(s==='play')screenDecks('ai');if(s==='hot')screenDecks('hot');if(s==='pvp')screenPvP();if(s==='demo'){const k=Object.keys(DECKS);const a=k[Math.random()*3|0];let c=k[Math.random()*3|0];if(c===a)c=k[(k.indexOf(a)+1)%3];startMatch(DECKS[a],DECKS[c],'auto')}if(s==='col')screenCollection();if(s==='book')screenBook();if(s==='build')screenBuilder();if(s==='rules')screenRules();if(s==='snd')settings()});
+ if(!td&&!store.get('tutAsked',false)){store.set('tutAsked',true);setTimeout(()=>modal(`<div style="text-align:center;padding:10px 0"><div class="logo" style="font-size:34px">Primeira vez?</div><p class="mut">Aprenda jogando na Academia Tintomax: 5 lições curtas, com uma guia no tabuleiro.</p><div class="acts"><button class="btn pri" data-go>Começar a Academia</button><button class="btn" data-x>Depois</button></div></div>`,(e,m)=>{if(e.target.closest('[data-go]')){m.remove();screenAcademy()}else if(e.target.closest('[data-x]'))m.remove()}),500)}}
 function settings(){soundPanel();const sh=document.querySelector('.modal .sheet');const d=document.createElement('div');d.className='slider';d.innerHTML=`<label>Velocidade</label><button class="chip ${store.get('fast',false)?'':'on'}" data-sp="0">Normal</button><button class="chip ${store.get('fast',false)?'on':''}" data-sp="1">Rápida</button>`;sh.insertBefore(d,sh.querySelector('p'));d.onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;store.set('fast',b.dataset.sp==='1');d.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))}}
 function hdr(t){return`<div class="hdr"><button class="btn sm" data-back>←</button><h2>${t}</h2></div>`}
 function bindBack(){app.querySelector('[data-back]').onclick=()=>{AU.sfx('click');screenMenu()}}
@@ -960,6 +984,78 @@ async function screenPvP(){netLeave();const ds=allDecks();let dk=store.get('pvpd
   NET.unsub=R.onPeers(netPeers,e=>{const st=document.getElementById('pvpst');if(st)st.textContent='Conexão perdida ('+e.code+').'});netPresence()};
  $('#pvpc').onclick=()=>{AU.sfx('click');go('host',String(1000+Math.random()*9000|0))};
  $('#pvpj').onclick=()=>{const c=($('#pvpk').value||'').replace(/\D/g,'');if(c.length!==4){toast('Digite o código de 4 dígitos');AU.sfx('error');return}AU.sfx('click');go('guest',c)}}
+
+/* ======================= ACADEMIA TINTOMAX (tutorial guiado) ======================= */
+let TUT=null;
+const onMZ=(p,id)=>!!(G&&PL(p).mz.some(m=>m&&m.id===id&&m.faceUp));
+const hcs=id=>`.hand .card[data-id="${id}"]`,fcs=id=>`[data-z="mm"] .card[data-id="${id}"]`;
+const LESSONS=[
+ {t:'Conhecendo o campo',d:'Cartas, zonas, Pontos de Vida e as fases do turno.',ok:'Você já sabe ler o campo e as cartas.',
+  setup:{h0:['m10','m21','s02','t01','m12'],h1:['m02','m02','m02','m02','m02']},
+  steps:[
+   {x:'Bem-vindo à <b>Academia Tintomax</b>! Em 2 minutos você vai entender o campo de batalha.',next:'Começar'},
+   {x:'Lá em cima está o seu <b>rival</b>. A barra mostra os <b>Pontos de Vida (PV)</b>: todos começam com 8.000. Quem chegar a 0 perde.',hl:'#pb1',pos:'bottom',next:'Entendi'},
+   {x:'Estas são as zonas do rival: em cima, <b>Mágicas e Armadilhas</b>; embaixo, <b>Monstros</b>.',hl:'[data-z="os"],[data-z="om"]',pos:'bottom',next:'Próximo'},
+   {x:'Aqui ficam os <b>seus Monstros</b> (até 5). Cada um tem <b>ATK</b> (ataque) e <b>DEF</b> (defesa).',hl:'[data-z="mm"]',next:'Próximo'},
+   {x:'E aqui suas <b>Mágicas e Armadilhas</b>. Mágicas dão vantagens; Armadilhas ficam escondidas e surpreendem o rival.',hl:'[data-z="ms"]',next:'Próximo'},
+   {x:'<b>Deck</b>: de onde você compra. <b>Descarte</b>: cartas usadas. <b>Fusão</b>: monstros especiais que nascem de combinações.',hl:'#pb0 .piles',next:'Próximo'},
+   {x:'Cada turno tem fases: <b>C</b>ompra, <b>P</b>reparação, <b>P1</b> Principal, <b>B</b>atalha, <b>P2</b> Principal 2 e <b>F</b>inal.',hl:'.phases',pos:'bottom',next:'Próximo'},
+   {x:'Esta é a sua <b>mão</b>. Cartas com brilho verde podem ser usadas agora. <b>Toque no Elfo Sanitizador</b> para ver a carta inteira.',hl:hcs('m21'),c:()=>!!document.querySelector('.modal .full')},
+   {x:'A carta mostra nome, atributo, nível (★), arte, tipo, efeito e ATK/DEF. No rodapé azul, <b>o produto e por que o efeito funciona assim</b>: é aqui que o jogo ensina.',next:'Concluir lição',fin:1}]},
+ {t:'Primeiras batalhas',d:'Invocar, atacar, Defesa x Ataque e dano direto.',ok:'Invocação, ataque e cálculo de dano: dominados!',
+  setup:{h0:['m10','m12','m03','m01','m06'],h1:['m02','m02','s09','s09','s09'],f1:'s09',lp1:2500},
+  steps:[
+   {x:'Seu turno! <b>Toque no Cavaleiro do Esmalte</b> e escolha <b>Invocar em Ataque</b>.',hl:hcs('m10'),c:()=>onMZ(0,'m10')},
+   {x:'Você só pode fazer <b>1 Invocação-Normal por turno</b>, e quem começa não ataca no 1º turno. Toque em <b>Encerrar turno</b>.',hl:'[data-ph="end"]',c:()=>G.turn>=2},
+   {x:'Turno do rival… ele baixou um monstro em <b>Defesa</b> (carta deitada e virada).',pos:'bottom',c:()=>G.turn>=3&&G.active===0&&G.phase==='main1'},
+   {x:'Antes de atacar, <b>invoque a Arqueira do Verniz</b>: ao entrar, ela causa 300 de dano direto no rival.',hl:hcs('m12'),c:()=>onMZ(0,'m12'),skip:()=>G.normalSummoned||G.turn>3},
+   {x:'Agora toque em <b>⚔ Batalha</b>.',hl:'[data-ph="battle"]',c:()=>G.phase==='battle'||G.turn>3},
+   {x:'Toque no <b>Cavaleiro</b> e ataque o monstro baixado. Contra <b>Defesa</b>: ATK maior que DEF destrói o monstro, mas o rival não perde PV.',hl:fcs('m10'),c:()=>PL(1).grave.length>0||G.turn>3},
+   {x:'Campo do rival vazio = <b>ataque direto</b>! Toque na <b>Arqueira</b> e ataque: o dano sai direto dos PV.',hl:fcs('m12'),c:()=>PL(1).lp<=900||G.turn>3},
+   {x:'Agora é com você: <b>ataque com tudo</b> até os PV do rival chegarem a 0. Se ele bloquear, invoque mais monstros. Lembre: Encerrar turno passa a vez.',hl:'[data-ph="battle"],[data-z="mm"] .slot.can .card',c:()=>false}]},
+ {t:'Mágicas e Armadilhas',d:'Baixar armadilhas, reagir ao rival e equipar monstros.',ok:'Você já sabe surpreender o rival.',
+  setup:{h0:['m10','t03','s02','m03','m01'],h1:['m12','s04','s09','s09','s09'],f1:'s09',lp1:2600},
+  steps:[
+   {x:'<b>Invoque o Cavaleiro do Esmalte</b> em Ataque.',hl:hcs('m10'),c:()=>onMZ(0,'m10')},
+   {x:'Agora toque em <b>Contra-ataque Técnico</b> e escolha <b>Baixar armadilha</b>. Ela fica escondida e só pode ser usada a partir do turno do rival.',hl:hcs('t03'),c:()=>PL(0).sz.some(s=>s&&!s.faceUp),skip:()=>G.turn>=2},
+   {x:'Toque em <b>Encerrar turno</b> e veja o que o rival faz.',hl:'[data-ph="end"]',c:()=>G.turn>=2},
+   {x:'O rival invocou a Arqueira e usou uma <b>Mágica</b> (+1000 ATK). Quando ele atacar, o jogo vai perguntar: <b>ative sua armadilha!</b>',c:()=>G.turn>=3||PL(1).grave.some(x=>x.id==='m12')},
+   {x:'Agora toque em <b>Preparação de Superfície</b> e ative: é uma <b>Mágica de Equipamento</b>, +800 para Acabamento.',hl:hcs('s02'),c:()=>PL(0).sz.some(s=>s&&s.faceUp&&s.id==='s02')},
+   {x:'Cavaleiro com 2600 de ATK! Vá para a <b>⚔ Batalha</b> e ataque. Se o rival bloquear, invoque mais monstros e continue até zerar os PV dele.',hl:'[data-ph="battle"],[data-z="mm"] .slot.can .card',c:()=>false}]},
+ {t:'Fusões e Rituais',d:'Combinar famílias e invocar o Titã por Ritual.',ok:'Fusões e Rituais desbloqueados. Explore o Livro de Combinações!',
+  setup:{h0:['s01','m04','m07','s10','m03','m06'],dr0:['r01'],x0:['f01'],h1:['m02','t01','s09','s09','s09'],f1:'s09',lp1:3000},
+  steps:[
+   {x:'<b>Fusão!</b> Toque em <b>Combinação Perfeita</b> e ative. Ela une um monstro de <b>Preparação</b> e um de <b>Impermeabilização</b> da sua mão.',hl:hcs('s01'),c:()=>onMZ(0,'f01')},
+   {x:'O <b>Guardião de Superfície</b> saiu do Deck de Fusão com efeito próprio. Guarde a Espátula e o Selador na mão para o Ritual. <b>Encerre o turno.</b>',hl:'[data-ph="end"]',c:()=>G.turn>=2},
+   {x:'O rival baixou um monstro e uma <b>carta escondida</b>… pode ser uma armadilha!',pos:'bottom',c:()=>G.turn>=3&&G.active===0&&G.phase==='main1'},
+   {x:'Você comprou o <b>Titã da Restauração</b>. Ative <b>Rito da Renovação</b> e ofereça monstros cujos Níveis somem 8: Espátula (4) + Selador (4).',hl:hcs('s10'),c:()=>onMZ(0,'r01')},
+   {x:'Ao entrar, o Titã destruiu a carta escondida! <b>⚔ Batalha</b>: o Guardião ataca o monstro baixado e o Titã ataca direto.',hl:'[data-ph="battle"],[data-z="mm"] .slot.can .card',c:()=>false}]},
+ {t:'Desafio final',d:'Partida completa contra a IA com o deck que você escolher.',ok:'Você se formou na Academia Tintomax!'}];
+function coachEl(){let e=document.getElementById('coach');if(!e){e=document.createElement('div');e.id='coach';document.body.append(e);e.addEventListener('click',ev=>{const b=ev.target.closest('[data-cn]');if(!b||!TUT)return;AU.sfx('click');const st=TUT.steps[TUT.i];if(b.dataset.cn==='x'){tutQuit();return}if(st&&st.fin){tutEnd(true);return}TUT.i++;TUT.shown=-1;tutTick()})}return e}
+function clearCoach(){const e=document.getElementById('coach');if(e)e.remove();document.querySelectorAll('.coach-hl').forEach(x=>x.classList.remove('coach-hl'));if(TUT&&TUT.timer){clearInterval(TUT.timer);TUT.timer=null}}
+function tutTick(){if(!TUT||!TUT.steps)return;let st=TUT.steps[TUT.i];while(st&&G&&((st.c&&st.c())||(st.skip&&st.skip()))){TUT.i++;st=TUT.steps[TUT.i];AU.sfx('phase')}
+ document.querySelectorAll('.coach-hl').forEach(x=>x.classList.remove('coach-hl'));
+ if(!st){const e=document.getElementById('coach');if(e)e.remove();return}
+ const e=coachEl();if(TUT.shown!==TUT.i){TUT.shown=TUT.i;e.className=st.pos==='bottom'?'bottom':'top';
+  e.innerHTML=`<div class="ch"><span class="cav">TX</span><b>Academia · Lição ${TUT.n}</b><span class="cst">${TUT.i+1}/${TUT.steps.length}</span><button data-cn="x" aria-label="Sair da lição">✕</button></div><div class="cx">${st.x}</div>${st.next?`<button class="btn pri sm" data-cn="n">${st.next}</button>`:''}`;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+ if(st.hl&&!document.querySelector('.modal'))document.querySelectorAll(st.hl).forEach(x=>x.classList.add('coach-hl'))}
+function tutQuit(){clearCoach();TUT=null;if(G){G.over=true;G.ended=true}screenAcademy()}
+function tutEnd(win){if(!TUT)return;const n=TUT.n;clearCoach();TUT=null;if(G){G.over=true;G.ended=true}
+ if(win&&n>store.get('tut',0))store.set('tut',n);AU.sfx(win?'win':'lose');
+ setTimeout(()=>modal(win?`<div style="text-align:center;padding:12px 0"><div class="logo" style="font-size:38px">Lição ${n} concluída!</div><p class="mut">${esc(LESSONS[n-1].ok)}</p><div class="acts">${n<5?`<button class="btn pri" data-nx>Próxima: ${esc(LESSONS[n].t)}</button>`:''}<button class="btn" data-ac>Voltar à Academia</button></div></div>`
+  :`<div style="text-align:center;padding:12px 0"><div class="logo" style="font-size:38px">Quase!</div><p class="mut">Vamos tentar de novo? A guia vai te acompanhar.</p><div class="acts"><button class="btn pri" data-rt>Tentar de novo</button><button class="btn" data-ac>Voltar à Academia</button></div></div>`,
+  (e,m)=>{if(e.target.closest('[data-nx]')){m.remove();startLesson(n+1)}if(e.target.closest('[data-rt]')){m.remove();startLesson(n)}if(e.target.closest('[data-ac]')){m.remove();screenAcademy()}}),win?500:200)}
+function startLesson(n){clearCoach();
+ if(n===5){TUT={n:5,i:0,shown:-1,steps:[{x:'<b>Desafio final!</b> Agora é uma partida completa contra a IA. Escolha seu deck e use tudo que aprendeu. As regras ficam no menu ☰ durante o jogo.',next:'Escolher deck'}]};TUT.timer=setInterval(tutTick,350);screenDecks('ai');tutTick();return}
+ const S=LESSONS[n-1].setup,fill=(a,f)=>{const r=a.slice();while(r.length<40)r.push(f);return r};
+ const d0={name:'Academia',main:fill([...S.h0,...(S.dr0||[])],'m03'),extra:S.x0||[]},d1={name:'Rival',main:fill(S.h1,S.f1||'m02'),extra:[]};
+ TUT={n,i:0,shown:-1,steps:LESSONS[n-1].steps};LASTM={mode:'tut',n};SPEED=1;
+ newGame(d0,d1,'ai',7,['Você','Aprendiz Rival'],{fixed:true,first:0,lp1:S.lp1,hs:[S.h0.length,S.h1.length]});
+ app.innerHTML=`<div class="scr"><div id="board"></div></div>`;AU.music('battle');updateIntensity();render();gameLoop();TUT.timer=setInterval(tutTick,350)}
+function screenAcademy(){clearCoach();TUT=null;G=null;AU.music('menu');const done=store.get('tut',0);
+ app.innerHTML=`<div class="scr">${hdr('Academia Tintomax')}<div class="scroll"><p class="mut">Aprenda jogando, com uma guia no tabuleiro. Cada lição leva de 2 a 4 minutos.</p><div class="prog big"><i style="width:${done*20}%"></i></div><p class="mut" style="text-align:right;margin:4px 0 14px">${done}/5 lições</p>
+ <div class="lessons">${LESSONS.map((L,i)=>{const n=i+1,st=n<=done?'ok':n===done+1?'now':'lock';return`<button class="lesson ${st}" data-l="${n}" ${st==='lock'?'aria-disabled="true"':''}><span class="ln">${st==='ok'?'✓':n}</span><span class="lt"><b>${esc(L.t)}</b><small>${esc(L.d)}</small></span><span class="lgo">${st==='ok'?'Rever':st==='now'?'Jogar':'Bloqueada'}</span></button>`}).join('')}</div></div></div>`;bindBack();
+ app.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{const n=+b.dataset.l;if(n>done+1){AU.sfx('error');toast('Conclua a lição anterior primeiro');return}AU.sfx('click');startLesson(n)})}
 
 /* ======================= AUTOTEST ======================= */
 let autoCount=0;function autoNext(){if(autoCount++>=Number(window.__N||20)){window.__done=true;return}const k=Object.keys(DECKS);startMatch(DECKS[k[autoCount%3]],DECKS[k[(autoCount+1)%3]],'auto')}
