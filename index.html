@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TCG Tintomax Alpha</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#a5121c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TCG Tintomax">
+<meta property="og:title" content="TCG Tintomax">
+<meta property="og:image" content="https://rodrigorosatintomax.github.io/tcg-tintomax/thumb.png">
+<meta property="og:url" content="https://rodrigorosatintomax.github.io/tcg-tintomax/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="Jogo de cartas da Tintomax. Toque para duelar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arena de cartas — épico, noturno, tátil
+   IDEA: uma mesa de duelo de TCG clássico, mas com tinta viva escorrendo pelas bordas
+   PICTURE: o próprio tabuleiro + cartas com arte procedural por família
+   COLOUR: noite profunda, ouro de raridade, vermelho Tintomax como acento
+   TYPE: Cinzel (títulos de carta), Barlow Condensed (números), Barlow (texto) */
+:root{color-scheme:dark;--bg:#0a0c13;--bg2:#121624;--panel:#171c2c;--line:#2b3250;--ink:#eef0f7;--mut:#8f97b2;--gold:#f2c14e;--red:#e8343f;--blue:#4fa3ff;--green:#3fcf8e;--pink:#ff5d9e;--purple:#a67cff;
+--cw:min(84px,calc((100vw - 40px)/5),calc((100dvh - 236px)/7.3));--ch:calc(var(--cw)*1.4)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060a;color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;background:radial-gradient(120% 80% at 50% 50%,#161b2e 0%,#0a0c13 60%,#05060a 100%)}
+.scr{width:100%;max-width:620px;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.scroll{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch;padding:12px 14px 40px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:linear-gradient(180deg,#2a3150,#1b2036);border:1px solid #3a4470;font:600 16px 'Barlow Condensed';letter-spacing:.02em;text-transform:none;transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.96)}.btn:hover{filter:brightness(1.15)}
+.btn.pri{background:linear-gradient(180deg,#ff5a3c,#c4161f);border-color:#ff8a6a;color:#fff;box-shadow:0 4px 18px #e8343f55}
+.btn.gold{background:linear-gradient(180deg,#f7d57a,#c8901c);border-color:#ffe39a;color:#241500}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.35;pointer-events:none}
+.hdr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:#0d1019cc}
+.hdr h2{font:900 20px Cinzel;margin:0;flex:1;letter-spacing:.03em}
+h3{font:700 17px Cinzel;margin:18px 0 8px;color:var(--gold)}
+.mut{color:var(--mut)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+
+<div id="app"></div>
+
+<style>
+/* ===== splash / menu ===== */
+.splash{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;position:relative}
+.logo{font:900 clamp(40px,12vw,68px)/.95 Cinzel;letter-spacing:.02em;background:linear-gradient(180deg,#fff 0%,#ffd77a 45%,#e8343f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #e8343f66)}
+.logo small{display:block;font:700 clamp(14px,4vw,18px) 'Barlow Condensed';letter-spacing:.4em;color:var(--mut);-webkit-text-fill-color:var(--mut);margin-top:10px}
+.drip{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.55}
+.drip i{position:absolute;top:-30%;width:6px;border-radius:0 0 6px 6px;animation:drip 7s linear infinite}
+@keyframes drip{to{transform:translateY(170vh)}}
+.menu{display:grid;gap:10px;width:min(320px,100%)}
+.menu .btn{min-height:52px;font-size:19px}
+.rec{font:600 14px 'Barlow Condensed';color:var(--mut);letter-spacing:.06em}
+.tag{font:600 12px 'Barlow Condensed';color:#ffb4a0;border:1px solid #ff8a6a55;padding:3px 10px;border-radius:99px}
+</style>
+
+<style>
+/* ===== cards ===== */
+.card{position:relative;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.05);overflow:hidden;flex:none;background:#222;border:1px solid #000;box-shadow:0 3px 10px #0008;transition:transform .2s,box-shadow .2s}
+.card .nm{position:absolute;left:5%;right:5%;top:3%;height:12%;padding:0 4%;background:linear-gradient(#ffffff38,#0000004d);border:1px solid #0007;border-radius:2px;font:700 calc(var(--cw)*.1)/calc(var(--cw)*.16) 'Barlow Condensed';color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px #000}
+.card .lv{position:absolute;right:6%;top:15.5%;font:700 calc(var(--cw)*.07)/1 sans-serif;color:#ffd24d;text-shadow:0 0 2px #7a0b10,0 1px 1px #000;letter-spacing:-.5px}
+.card .art{position:absolute;left:8%;right:8%;top:22%;height:47%;border:1.5px solid #2a1d08;background:#000;box-shadow:0 0 0 1px #ffd77a55}
+.card .art svg{width:100%;height:100%;display:block}
+.card .tx{position:absolute;left:5%;right:5%;top:72%;bottom:3.5%;background:#f3ecd9;color:#1d1a12;border-radius:2px;padding:2% 5%;display:flex;flex-direction:column;justify-content:space-between;font:700 calc(var(--cw)*.08)/1.05 'Barlow Condensed';overflow:hidden;white-space:nowrap}
+.card .tx .st{display:flex;justify-content:space-between;font-size:calc(var(--cw)*.1)}
+.card .tx .up{color:#0a8a3a}.card .tx .dn{color:#c0262d}
+.card.r-rara{box-shadow:0 0 0 1.5px #4fa3ff,0 3px 10px #0008}
+.card.r-super{box-shadow:0 0 0 1.5px #3fcf8e,0 3px 10px #0008}
+.card.r-epica{box-shadow:0 0 0 2px #a67cff,0 0 12px #a67cff88}
+.card.r-lendaria{box-shadow:0 0 0 2px #f2c14e,0 0 16px #f2c14eaa}
+.card.r-mitica{box-shadow:0 0 0 2px #ff5d9e,0 0 20px #ff5d9ecc}
+.card.r-lendaria::after,.card.r-mitica::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#fff6 45%,transparent 60%);background-size:300% 100%;animation:shine 3.2s linear infinite;pointer-events:none;mix-blend-mode:overlay}
+@keyframes shine{from{background-position:150% 0}to{background-position:-150% 0}}
+.back{background:repeating-linear-gradient(45deg,#2a0d10 0 6px,#36121a 6px 12px);display:grid;place-items:center}
+.back b{font:900 calc(var(--cw)*.3) Cinzel;color:#ffcf6b;text-shadow:0 0 10px #e8343f;border:2px solid #ffcf6b88;border-radius:50%;width:65%;aspect-ratio:1;display:grid;place-items:center}
+.slot{width:var(--cw);height:calc(var(--cw)*1.4);border-radius:6px;border:1px dashed #ffffff1c;display:grid;place-items:center;position:relative;flex:none}
+.slot.def>.card{transform:rotate(90deg) scale(.72)}
+.slot.can>.card{box-shadow:0 0 0 2px var(--green),0 0 16px var(--green)}
+.slot.tgt>.card{box-shadow:0 0 0 2px var(--red),0 0 16px var(--red)}
+.card.done{filter:saturate(.45) brightness(.8)}
+.fx-summon{animation:summon .55s cubic-bezier(.2,1.4,.4,1)}
+@keyframes summon{from{transform:scale(1.8) translateY(-20px);opacity:0;filter:brightness(3)}to{transform:none;opacity:1}}
+.slot.def>.fx-summon{animation:summonD .55s ease}
+@keyframes summonD{from{transform:rotate(90deg) scale(1.5);opacity:0}to{transform:rotate(90deg) scale(.72);opacity:1}}
+.fx-destroy{animation:shatter .45s ease forwards!important}
+@keyframes shatter{to{transform:scale(1.3) rotate(8deg);opacity:0;filter:brightness(4) blur(3px)}}
+.fx-flash{animation:flash .6s ease}
+@keyframes flash{0%{filter:brightness(3) saturate(2)}100%{filter:none}}
+</style>
+
+<style>
+/* ===== board ===== */
+#board{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 8px;gap:5px;position:relative}
+.pbar{display:flex;align-items:center;gap:8px;min-height:38px}
+.pbar .who{font:700 15px 'Barlow Condensed';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%}
+.lp{flex:1;position:relative;height:22px;border-radius:6px;background:#000a;border:1px solid #ffffff22;overflow:hidden}
+.lp i{position:absolute;inset:0;right:auto;background:linear-gradient(90deg,#c4161f,#ff7a3c,#ffd24d);transition:width .5s}
+.lp.me i{background:linear-gradient(90deg,#1b6dd1,#3fcf8e)}
+.lp b{position:absolute;inset:0;display:grid;place-items:center;font:700 16px 'Barlow Condensed';text-shadow:0 1px 3px #000}
+.piles{display:flex;gap:4px}
+.pile{min-width:40px;height:34px;padding:0 6px;border-radius:7px;background:#ffffff0d;border:1px solid #ffffff1f;font:600 12px/1 'Barlow Condensed';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pile b{font-size:15px}
+.row{display:flex;justify-content:center;gap:5px}
+.ohand{display:flex;justify-content:center;height:16px;gap:2px}
+.ohand i{width:11px;height:16px;border-radius:2px;background:repeating-linear-gradient(45deg,#2a0d10 0 3px,#36121a 3px 6px);border:1px solid #ffcf6b66}
+.mid{display:flex;align-items:center;gap:6px;min-height:40px;padding:2px 0}
+.phases{display:flex;gap:3px;flex:none}
+.phases span{font:700 11px 'Barlow Condensed';padding:3px 5px;border-radius:4px;background:#ffffff0c;color:var(--mut)}
+.phases span.on{background:var(--gold);color:#241500}
+.lastlog{flex:1;font:500 13px/1.2 'Barlow Condensed';color:#c9cee0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;cursor:pointer}
+.hand{display:flex;gap:4px;overflow-x:auto;padding:6px 4px 4px;min-height:calc(var(--cw)*1.4 + 12px);scroll-snap-type:x proximity;justify-content:safe center}
+.hand .card{cursor:pointer;scroll-snap-align:center}
+.hand .card.can{box-shadow:0 0 0 2px var(--green),0 0 12px var(--green);transform:translateY(-4px)}
+.ctrls{display:flex;gap:6px;align-items:center;padding:4px 0 max(6px,env(safe-area-inset-bottom))}
+.ctrls .btn{flex:1}
+.ctrls .ic{flex:none;width:44px;padding:0}
+.turnban{position:absolute;left:0;right:0;top:42%;text-align:center;font:900 clamp(26px,8vw,40px) Cinzel;color:#fff;text-shadow:0 0 24px var(--red),0 2px 0 #000;pointer-events:none;animation:ban 1.1s ease forwards;z-index:30}
+@keyframes ban{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1.05)}75%{opacity:1}100%{opacity:0;transform:scale(1.15)}}
+.float{position:fixed;font:900 30px 'Barlow Condensed';pointer-events:none;z-index:60;text-shadow:0 2px 6px #000;animation:fl 1.1s ease-out forwards}
+.float.dmg{color:#ff5050}.float.heal{color:#5dffa5}
+@keyframes fl{from{transform:translate(-50%,0) scale(1.4);opacity:1}to{transform:translate(-50%,-60px);opacity:0}}
+.overlay{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-items:center}
+.ov-fusion{background:radial-gradient(circle,#a67cff88,#0000 60%);animation:ovf 1.3s ease forwards}
+.ov-ritual{background:radial-gradient(circle,#4fa3ff88,#0000 65%);animation:ovf 1.6s ease forwards}
+.ov-spell{background:radial-gradient(circle,#3fcf8e66,#0000 55%);animation:ovf .7s ease forwards}
+.ov-trap{background:radial-gradient(circle,#ff2a5f77,#0000 60%);animation:ovf .8s ease forwards}
+.overlay span{font:900 clamp(28px,9vw,46px) Cinzel;color:#fff;text-shadow:0 0 20px #fff,0 0 40px currentColor}
+@keyframes ovf{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translate(-5px,2px)}50%{transform:translate(5px,-2px)}75%{transform:translate(-3px,1px)}}
+</style>
+
+<style>
+/* ===== modal / detail ===== */
+.modal{position:fixed;inset:0;z-index:50;background:#000b;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:620px;max-height:92dvh;overflow-y:auto;background:linear-gradient(#1a2035,#11152200);background-color:#11141f;border-top:1px solid #3a4470;border-radius:18px 18px 0 0;padding:16px 16px max(18px,env(safe-area-inset-bottom));animation:up .2s ease}
+@keyframes up{from{transform:translateY(40px)}}
+.sheet h4{margin:0 0 10px;font:700 18px 'Barlow Condensed';letter-spacing:.02em}
+.acts{display:grid;gap:8px;margin-top:12px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;--cw:74px}
+.picks .card{cursor:pointer}
+.picks .opt{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px 'Barlow Condensed';color:var(--mut);max-width:80px;text-align:center}
+.big{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+@media(max-width:430px){.big{grid-template-columns:1fr;justify-items:center}}
+.full{width:236px;border-radius:10px;padding:9px;border:3px solid #c9a24a;position:relative;box-shadow:0 10px 30px #000a;overflow:hidden}
+.full .fn{font:700 17px/1.1 Cinzel;padding:5px 6px 5px 9px;border-radius:4px;background:linear-gradient(#0008,#0005);border:1px solid #ffffff2a;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.full .orb{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 10px 'Barlow Condensed';color:#fff;border:2px solid #f2d27a;box-shadow:inset 0 -4px 8px #0006}
+.full .fl{display:flex;justify-content:flex-end;gap:2px;padding:4px 2px}.full .fl i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9a0,#e8343f 55%,#7a0b10);border:1px solid #ffd77a;display:grid;place-items:center;font:700 9px sans-serif;color:#ffd77a;font-style:normal}
+.full .kb{margin-top:6px;font:12px/1.3 Barlow;background:#0b2a3a;color:#cfeaff;border:1px solid #3b86e8;border-radius:6px;padding:6px 8px}.full .kb b{color:#9fd4ff}
+.full .base{font:600 11px 'Barlow Condensed';color:#ffffffaa;text-align:right;padding-top:3px}
+.full .fa{height:190px;border-radius:2px;border:3px solid #2a1d08!important;box-shadow:0 0 0 1px #ffd77a66;overflow:hidden;border:2px solid #0006}
+.full .fa svg{width:100%;height:100%;display:block}
+.full .ft{font:700 12px 'Barlow Condensed';margin:5px 0 3px;opacity:.9}
+.full .fx{font:13px/1.35 Barlow;background:#f3ecd9;color:#1d1a12;border-radius:6px;padding:7px 8px;min-height:84px}
+.full .fx i{display:block;margin-top:5px;color:#6a604a;font-size:12px}
+.full .fs{display:flex;justify-content:flex-end;gap:14px;font:700 17px 'Barlow Condensed';padding:5px 4px 0;border-top:1px solid #1d1a1233;margin:0 2px}
+.full .fx .fs{color:#1d1a12;padding:5px 0 0;margin-top:6px}
+.sanchip{font:700 11px 'Barlow Condensed';padding:2px 7px;border-radius:99px;background:#d8f6ff;color:#06425a;white-space:nowrap}
+.full .gem{font:700 11px 'Barlow Condensed';padding:2px 8px;border-radius:99px;color:#000;align-self:center;white-space:nowrap}
+.info{font-size:14px;color:#c9cee0}
+.info p{margin:0 0 8px}
+.loglist{font:500 14px/1.35 'Barlow Condensed';display:grid;gap:3px}
+.loglist div{padding:3px 6px;border-left:3px solid #ffffff22}
+.loglist .t0{border-color:var(--blue)}.loglist .t1{border-color:var(--red)}
+</style>
+
+<style>
+/* ===== collection / builder / rules ===== */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{min-height:34px;padding:0 12px;border-radius:99px;border:1px solid #3a4470;background:#151a2b;font:600 14px 'Barlow Condensed'}
+.chip.on{background:var(--gold);color:#241500;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw),1fr));gap:10px;--cw:86px;justify-items:center}
+.grid .card{cursor:pointer}
+.bl{display:grid;gap:6px}
+.bl .it{display:flex;align-items:center;gap:10px;padding:6px;border-radius:10px;background:#151a2b;border:1px solid #262d48;--cw:44px}
+.bl .it .nm2{flex:1;font:600 15px/1.15 'Barlow Condensed'}
+.bl .it .nm2 small{display:block;color:var(--mut);font-weight:500}
+.cnt{display:flex;align-items:center;gap:4px}
+.cnt b{width:22px;text-align:center;font:700 17px 'Barlow Condensed'}
+.cnt button{width:38px;height:38px;border-radius:8px;background:#232a45;font:700 20px 'Barlow Condensed'}
+.sum{position:sticky;top:0;z-index:2;background:#0d1019f2;padding:8px 12px;border-bottom:1px solid var(--line);font:600 14px 'Barlow Condensed';display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.sum .ok{color:var(--green)}.sum .bad{color:#ff8a8a}
+.bar3{display:flex;height:8px;border-radius:4px;overflow:hidden;flex-basis:100%}
+.decks{display:grid;gap:10px}
+.deck{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#151a2b;border:1px solid #2b3250;text-align:left;--cw:58px}
+.deck h5{margin:0;font:700 18px Cinzel}
+.deck p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.rules p,.rules li{color:#d4d8e6;font-size:15px}
+.rules li{margin-bottom:4px}
+.recipe{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;background:#151a2b;border:1px solid #2b3250;margin-bottom:8px;--cw:56px}
+.recipe .pl{font:900 22px Cinzel;color:var(--gold)}
+.recipe .tx{flex:1;font:600 14px/1.25 'Barlow Condensed'}
+.slider{display:flex;align-items:center;gap:10px;margin:10px 0}
+.slider input{flex:1;accent-color:var(--red);height:30px}
+.slider label{width:90px;font:600 15px 'Barlow Condensed'}
+</style>
+
+<script>
+{
+'use strict';
+/* ======================= UTIL ======================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let SPEED=1;
+const wait=ms=>new Promise(r=>setTimeout(r,ms*SPEED));
+const shuffle=(a,rnd=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{const v=localStorage.getItem('tcgtx_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('tcgtx_'+k,JSON.stringify(v))}catch(e){}}};
+const AUTOTEST=location.hash==='#autotest';
+
+/* ======================= AUDIO ======================= */
+const MIDI=n=>440*Math.pow(2,(n-69)/12);
+const AU={ctx:null,musV:store.get('musV',.5),sfxV:store.get('sfxV',.8),theme:null,step:0,next:0,timer:null,intensity:0,
+ init(){
+  if(this.ctx){if(this.ctx.state!=='running')this.ctx.resume();return}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  let c;try{c=this.ctx=new C()}catch(e){return}
+  this.comp=c.createDynamicsCompressor();this.comp.threshold.value=-16;this.comp.ratio.value=4;this.comp.connect(c.destination);
+  this.master=c.createGain();this.master.gain.value=.9;this.master.connect(this.comp);
+  this.mus=c.createGain();this.mus.gain.value=this.musV;this.mus.connect(this.master);
+  this.fx=c.createGain();this.fx.gain.value=this.sfxV;this.fx.connect(this.master);
+  this.rev=c.createConvolver();this.rev.buffer=this.imp(2.6,2.4);const rg=c.createGain();rg.gain.value=.4;this.rev.connect(rg);rg.connect(this.master);
+  const len=c.sampleRate*2;this.nb=c.createBuffer(1,len,c.sampleRate);const d=this.nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);
+  document.addEventListener('visibilitychange',()=>{if(!this.ctx)return;document.hidden?this.ctx.suspend():this.ctx.resume()});
+  if(this.pending){const p=this.pending;this.pending=null;this.music(p)}
+ },
+ imp(sec,dec){const c=this.ctx,len=c.sampleRate*sec|0,b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,dec)}return b},
+ setVol(){if(!this.ctx)return;this.mus.gain.value=this.musV;this.fx.gain.value=this.sfxV;store.set('musV',this.musV);store.set('sfxV',this.sfxV)},
+ tone(o){const c=this.ctx;if(!c)return;const t=o.at!=null?o.at:c.currentTime+(o.t||0);const d=o.d||.2,a=o.a||.005,r=Math.min(o.r||.08,d*.9),v=o.v||.2;
+  const osc=c.createOscillator();osc.type=o.type||'sine';osc.frequency.setValueAtTime(o.f,t);if(o.to)osc.frequency.exponentialRampToValueAtTime(o.to,t+d);if(o.det)osc.detune.value=o.det;
+  const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.setValueAtTime(v,t+Math.max(a,d-r));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  let n=osc;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;f.Q.value=o.q||.7;osc.connect(f);n=f}
+  n.connect(g);g.connect(o.dest||this.fx);if(o.rev){const s=c.createGain();s.gain.value=o.rev;g.connect(s);s.connect(this.rev)}
+  osc.start(t);osc.stop(t+d+.05)},
+ noise(o){const c=this.ctx;if(!c)return;const t=o.at!=null?o.at:c.currentTime+(o.t||0);const d=o.d||.2,v=o.v||.2,a=o.a||.003;
+  const s=c.createBufferSource();s.buffer=this.nb;const f=c.createBiquadFilter();f.type=o.ft||'bandpass';f.frequency.setValueAtTime(o.f||1000,t);if(o.to)f.frequency.exponentialRampToValueAtTime(o.to,t+d);f.Q.value=o.q||1;
+  const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  s.connect(f);f.connect(g);g.connect(o.dest||this.fx);if(o.rev){const r=c.createGain();r.gain.value=o.rev;g.connect(r);r.connect(this.rev)}
+  s.start(t,Math.random()*1.5);s.stop(t+d+.05)},
+ sfx(n){if(!this.ctx||AUTOTEST)return;const T=this.tone.bind(this),Nz=this.noise.bind(this);
+  switch(n){
+  case'click':T({f:1100,type:'square',d:.035,v:.05,lp:3000});break;
+  case'draw':Nz({f:2500,to:7000,d:.13,v:.14,q:.8});T({f:700,to:1100,d:.08,v:.03});break;
+  case'place':Nz({ft:'lowpass',f:900,d:.1,v:.35});T({f:150,to:70,d:.14,v:.3});break;
+  case'summon':[392,523,659,784,1047].forEach((f,i)=>T({f,type:'triangle',t:i*.055,d:.32,v:.12,rev:.5}));Nz({f:5000,to:9000,d:.5,v:.06,t:.1,rev:.6});T({f:110,to:55,d:.4,v:.35});break;
+  case'set':Nz({ft:'lowpass',f:600,d:.12,v:.3});T({f:220,to:160,d:.1,v:.08,type:'triangle'});break;
+  case'attack':Nz({f:300,to:2600,d:.28,v:.32,q:2});T({f:180,to:420,d:.22,v:.06,type:'sawtooth',lp:1200});break;
+  case'hit':T({f:110,to:38,d:.38,v:.6});Nz({ft:'lowpass',f:1800,to:200,d:.3,v:.45});Nz({f:3200,d:.08,v:.2});break;
+  case'destroy':Nz({f:4000,to:600,d:.55,v:.3,q:.6,rev:.4});for(let i=0;i<7;i++)T({f:1200+Math.random()*2600,type:'square',t:i*.035,d:.06,v:.035,lp:5000});T({f:90,to:40,d:.3,v:.3});break;
+  case'damage':T({f:240,to:90,d:.32,v:.14,type:'sawtooth',lp:1400});T({f:60,d:.25,v:.35});break;
+  case'heal':[660,880,1320].forEach((f,i)=>T({f,t:i*.07,d:.35,v:.09,rev:.6}));break;
+  case'spell':[880,1320,1760,2217].forEach((f,i)=>T({f,t:i*.04,d:.6,v:.06,rev:.8}));Nz({f:3000,to:8000,d:.6,v:.06,rev:.6});break;
+  case'trap':T({f:220,type:'square',d:.45,v:.08,lp:2200,rev:.4});T({f:233,type:'square',d:.45,v:.08,lp:2200});Nz({f:1600,d:.07,v:.35,q:3});T({f:80,to:45,d:.3,v:.35});break;
+  case'fusion':T({f:300,to:450,d:1.1,v:.12,type:'sawtooth',lp:1800,rev:.6});T({f:600,to:450,d:1.1,v:.1,type:'sawtooth',lp:1800,rev:.6});Nz({f:400,to:6000,d:1.1,v:.12,rev:.5});T({f:65,to:32,d:.9,v:.6,t:1.05});Nz({ft:'lowpass',f:1200,d:.6,v:.5,t:1.05});[523,659,784,1047].forEach(f=>T({f,t:1.05,d:1.2,v:.06,type:'triangle',rev:.9}));break;
+  case'ritual':[55,82.5,110].forEach(f=>T({f,type:'sawtooth',d:1.7,a:.5,r:.6,v:.11,lp:500,rev:.7}));[220,261.6,330].forEach((f,i)=>T({f,type:'triangle',t:.3+i*.25,d:1.2,a:.3,v:.05,rev:.9,det:i*7}));T({f:55,to:30,d:1,v:.5,t:1.45});Nz({ft:'lowpass',f:900,d:.8,v:.4,t:1.45});break;
+  case'phase':T({f:660,d:.22,v:.06,type:'triangle',rev:.5});break;
+  case'turn':T({f:392,d:.18,v:.09,type:'sawtooth',lp:1500});T({f:523,t:.16,d:.35,v:.09,type:'sawtooth',lp:1500,rev:.5});break;
+  case'flip':Nz({f:3500,d:.06,v:.15});T({f:500,to:900,d:.1,v:.05,type:'triangle'});break;
+  case'win':[523,659,784,1047,1319].forEach((f,i)=>T({f,type:'sawtooth',lp:2400,t:i*.13,d:.5,v:.08,rev:.6}));[523,659,784].forEach(f=>T({f,type:'triangle',t:.7,d:1.6,v:.08,rev:.8}));break;
+  case'lose':[392,349,311,262].forEach((f,i)=>T({f,type:'sawtooth',lp:900,t:i*.28,d:.5,v:.09,rev:.6}));T({f:65,t:1.1,d:1.4,v:.3});break;
+  case'error':T({f:160,type:'square',d:.12,v:.05,lp:800});break;
+  }},
+ music(name){if(AUTOTEST)return;if(!this.ctx){this.pending=name;return}if(this.theme===name)return;this.theme=name;this.step=0;this.next=this.ctx.currentTime+.15;if(!this.timer)this.timer=setInterval(()=>this.tick(),25)},
+ tick(){const c=this.ctx;if(!c||!this.theme)return;const th=THEMES[this.theme];const spb=60/th.bpm/4;if(this.next<c.currentTime-.5)this.next=c.currentTime+.05;
+  while(this.next<c.currentTime+.15){this.play(th,this.step,this.next,spb);this.next+=spb;this.step=(this.step+1)%(16*th.bars.length)}},
+ play(th,s,t,spb){const bi=Math.floor(s/16),st=s%16;const[root,q]=th.bars[bi];const iv=q==='m'?[0,3,7,12,15,19]:[0,4,7,12,16,19];const M=this.mus,T=this.tone.bind(this),Nz=this.noise.bind(this);
+  if(st===0&&th.pad)for(const [k,i] of [[0,0],[1,iv[1]],[2,7]])T({at:t,f:MIDI(root+12+i),type:'sawtooth',a:.7,d:spb*16,r:1,v:th.pad,lp:th.padLp||900,dest:M,rev:.5,det:(k-1)*7});
+  if(th.bass&&th.bass.pat[st])T({at:t,f:MIDI(root-12),type:th.bass.type||'triangle',d:spb*(th.bass.len||1.7),v:th.bass.v,lp:th.bass.lp||600,dest:M});
+  if(th.arp&&st%th.arp.every===0){const n=root+th.arp.oct+iv[th.arp.pat[st]%iv.length];T({at:t,f:MIDI(n),type:th.arp.type,d:spb*th.arp.len,v:th.arp.v,lp:th.arp.lp||3000,dest:M,rev:.3})}
+  if(th.kick&&th.kick[st])T({at:t,f:130,to:42,d:.22,v:.5,dest:M});
+  if(th.snare&&th.snare[st]){Nz({at:t,f:1900,d:.16,v:.18,q:.7,dest:M,rev:.2});T({at:t,f:190,d:.08,v:.12,type:'triangle',dest:M})}
+  if(th.hat&&th.hat[st])Nz({at:t,ft:'highpass',f:7500,d:st%4===2?.09:.035,v:th.hatV||.05,dest:M});
+  if(th.lead&&this.intensity>0){const L=th.lead[bi][st];if(L!=null)T({at:t,f:MIDI(root+24+iv[L]),type:'square',d:spb*1.8,v:.035*Math.min(2,this.intensity),lp:2600,dest:M,rev:.4})}
+  if(th.toms&&this.intensity>1&&th.toms[st])T({at:t,f:180-st*4,to:80,d:.18,v:.25,dest:M});
+ }};
+const THEMES={
+ menu:{bpm:76,bars:[[57,'m'],[53,'M'],[48,'M'],[55,'M']],pad:.022,padLp:800,
+  bass:{pat:[1,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0],v:.13,len:5},
+  arp:{pat:[0,1,2,3,2,1,0,1,2,3,4,3,2,1,2,1],oct:12,every:2,type:'triangle',v:.045,len:2.4},
+  hat:[0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,1],hatV:.018},
+ battle:{bpm:124,bars:[[50,'m'],[46,'M'],[48,'M'],[45,'M']],pad:.016,padLp:1100,
+  bass:{pat:[1,0,1,1,0,1,1,0,1,0,1,1,0,1,1,1],type:'sawtooth',v:.09,lp:520,len:.9},
+  arp:{pat:[0,1,2,1,3,1,2,1,0,1,2,1,3,4,3,2],oct:12,every:1,type:'square',v:.018,lp:1800,len:.8},
+  kick:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,1,0],snare:[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],hat:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],hatV:.03,
+  lead:[[0,null,null,1,null,null,2,null,3,null,2,null,1,null,0,null],[2,null,null,3,null,null,4,null,3,null,null,2,null,1,null,null],[3,null,null,4,null,null,5,null,4,null,3,null,2,null,1,null],[4,null,3,null,2,null,1,null,0,null,1,null,2,null,null,null]],
+  toms:[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1]}};
+
+/* ======================= CARD DATA ======================= */
+const FAM={PREP:{n:'Preparação',c:['#3b86e8','#0b2350'],g:'layers'},IMP:{n:'Impermeabilização',c:['#1fc1b2','#06363a'],g:'drop'},ACA:{n:'Acabamento',c:['#ea5f95','#4a0d29'],g:'brush'},FER:{n:'Ferramentas',c:['#efa83c','#4a2806'],g:'roller'},DRA:{n:'Dragão',c:['#ee4a3c','#3a0806'],g:'dragon'},PAT:{n:'Patologia',c:['#8dbb40','#1b290a'],g:'spore'}};
+const RAR={comum:{n:'Comum',c:'#9aa3b8'},rara:{n:'Rara',c:'#4fa3ff'},super:{n:'Super-rara',c:'#3fcf8e'},epica:{n:'Épica',c:'#a67cff'},lendaria:{n:'Lendária',c:'#f2c14e'},mitica:{n:'Mítica',c:'#ff5d9e'}};
+const ATTR={LUZ:'#e8c64a',TREVAS:'#5b2a86',AGUA:'#2a7fd4',FOGO:'#d8442e',TERRA:'#8a6a3a',VENTO:'#3fae6a'};
+const ATTRN={LUZ:'LUZ',TREVAS:'TREVAS',AGUA:'ÁGUA',FOGO:'FOGO',TERRA:'TERRA',VENTO:'VENTO'};
+const FAMDEF={PREP:['TERRA','Guerreiro'],IMP:['AGUA','Rocha'],ACA:['LUZ','Fada'],FER:['TERRA','Máquina'],DRA:['FOGO','Dragão'],PAT:['TREVAS','Zumbi']};
+const TN={monster:'Monstro',fusion:'Fusão',ritual:'Ritual',spell:'Mágica',trap:'Armadilha'};
+const SN={normal:'Normal',equip:'Equipamento',cont:'Contínua',fusion:'Fusão',ritual:'Ritual'};
+const CARDS={};
+const M=(id,name,fam,lv,atk,def,rar,text,flavor,eff={})=>CARDS[id]={id,name,type:'monster',fam,lv,atk,def,rar,text,flavor,eff};
+const F=(id,name,fam,lv,atk,def,rar,mats,text,flavor,eff={})=>CARDS[id]={id,name,type:'fusion',fam,lv,atk,def,rar,mats,text,flavor,eff};
+const R=(id,name,fam,lv,atk,def,rar,text,flavor,eff={})=>CARDS[id]={id,name,type:'ritual',fam,lv,atk,def,rar,text,flavor,eff};
+const S=(id,name,sub,rar,text,flavor,eff,limit=3)=>CARDS[id]={id,name,type:'spell',sub,rar,text,flavor,eff,limit};
+const T=(id,name,rar,text,flavor,eff)=>CARDS[id]={id,name,type:'trap',rar,text,flavor,eff,limit:3};
+
+M('m01','Rolo Aprendiz','FER',3,1000,800,'comum','Ao ser Invocado: compre 1 carta.','Todo mestre começou cobrindo a primeira parede.',{onSummon:async p=>drawCards(p,1)});
+M('m02','Trincha Ágil','FER',3,1100,600,'comum','Perfurante: ao atacar um monstro em Defesa com ATK maior que a DEF dele, causa a diferença como dano.','Chega nos cantos onde ninguém chega.',{piercing:true});
+M('m03','Espátula Guardiã','FER',4,1400,1600,'comum','—','Firme na mão, firme na defesa.');
+M('m04','Elemental do Primer','PREP',3,900,1500,'rara','Contínuo: monstros de Acabamento que você controla ganham 300 ATK.','A base invisível de toda grande obra.',{auraOther:(m,w)=>w==='atk'&&D(m.id).fam==='ACA'?300:0});
+M('m05','Lixa Viva','PREP',4,1500,1000,'comum','Ao ser Invocado: destrua 1 carta na Zona de Mágicas/Armadilhas do oponente.','Remove o que não deveria estar ali.',{onSummon:async p=>{const o=PL(opp(p)).sz.filter(Boolean);if(!o.length)return;const t=await choose(p,o,'Lixa Viva: destrua 1 Mágica/Armadilha',aiValST);if(t)await destroyCard(t)}});
+M('m06','Selador Ancestral','PREP',4,1800,1300,'comum','—','Guardião antigo das superfícies porosas.');
+M('m07','Golem Impermeável','IMP',4,1300,2000,'comum','Uma vez por turno: não pode ser destruído em batalha.','Água nenhuma o atravessa.',{battleProtOnce:true});
+M('m08','Sentinela da Manta','IMP',4,800,2200,'rara','Não é afetado por efeitos de Armadilha.','Camada sobre camada, nada passa.',{trapImmune:true});
+M('m09','Muralha Elástica','IMP',6,1800,2600,'super','Quando for atacado: após o cálculo de dano, o monstro atacante perde 500 ATK permanentemente.','Estica, absorve e devolve.',{onDefended:a=>{if(!shielded(a))a.atkPerm-=500}});
+M('m10','Cavaleiro do Esmalte','ACA',4,1800,1100,'comum','—','Armadura com brilho de acabamento perfeito.');
+M('m11','Dama da Textura','ACA',4,1700,900,'rara','Quando causar dano de batalha ao oponente: compre 1 carta.','Cada golpe deixa uma marca única.',{onBattleDamage:async p=>drawCards(p,1)});
+M('m12','Arqueira do Verniz','ACA',3,1300,900,'comum','Ao ser Invocado: cause 300 de dano ao oponente.','Flechas que selam e brilham.',{onSummon:async p=>damage(opp(p),300)});
+M('m13','Dragão Pigmento','DRA',7,2500,2000,'epica','—','Dizem que todas as cores nasceram do seu sopro.');
+M('m14','Filhote Cromático','DRA',3,1100,700,'comum','Se for destruído em batalha: compre 1 carta.','Ainda não escolheu sua cor.',{onBattleDestroyed:async p=>drawCards(p,1)});
+M('m15','Dragão Esmaltado','DRA',5,2100,1600,'rara','Ganha 300 ATK para cada outro Dragão com face para cima que você controla.','Escamas que refletem a luz como esmalte.',{selfAtk:m=>300*PL(m.owner).mz.filter(x=>x&&x!==m&&x.faceUp&&D(x.id).fam==='DRA').length});
+M('m16','Espectro do Mofo','PAT',3,1100,800,'comum','Se for enviado do campo para o Descarte: o oponente perde 300 PV.','Cresce no escuro, onde ninguém olha.',{onLeave:async p=>damage(opp(p),300)});
+M('m17','Zumbi da Ferrugem','PAT',3,1400,300,'comum','Se for destruído em batalha: retorna para a sua mão em vez de ir ao Descarte.','Volta. Sempre volta.',{returnOnBattle:true});
+M('m18','Eflorescência Rastejante','PAT',2,700,800,'comum','Ao ser Invocado: 1 monstro com face para cima do oponente perde 500 ATK permanentemente.','Brota da parede e enfraquece tudo.',{onSummon:async p=>{const o=PL(opp(p)).mz.filter(m=>m&&m.faceUp&&!shielded(m));if(!o.length)return;const t=await choose(p,o,'Eflorescência: escolha quem perde 500 ATK',m=>stat(m,'atk'));if(t){t.atkPerm-=500;log(`${D(t.id).name} perdeu 500 ATK.`);fxOn(t.uid,'fx-flash')}}});
+M('m19','Lorde do Descascamento','PAT',6,2100,1200,'super','Ganha 150 ATK para cada Patologia no seu Descarte.','Seu reino cresce a cada camada que cai.',{selfAtk:m=>150*PL(m.owner).grave.filter(x=>D(x.id).fam==='PAT').length});
+M('m20','Bolha de Infiltração','PAT',2,800,100,'comum','Se for destruído em batalha: Invoque por Invocação-Especial 1 Patologia de Nível 4 ou menor do seu deck.','Estoura... e algo pior sai de dentro.',{onBattleDestroyed:async p=>{const pl=PL(p);const o=pl.deck.filter(x=>D(x.id).type==='monster'&&D(x.id).fam==='PAT'&&D(x.id).lv<=4);if(!o.length||freeMZ(p)<0)return;const t=await choose(p,o,'Bolha: invoque 1 Patologia do deck',m=>D(m.id).atk);if(!t)return;pl.deck.splice(pl.deck.indexOf(t),1);shuffle(pl.deck,G.rng);await specialSummon(p,t,'atk')}});
+
+const ELFART='<svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="ge" cx="55%" cy="35%" r="80%"><stop offset="0" stop-color="#eafcff"/><stop offset=".45" stop-color="#5fc6e8"/><stop offset="1" stop-color="#0b3550"/></radialGradient><linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9fd8ee"/></linearGradient><linearGradient id="lq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4ffb0"/><stop offset="1" stop-color="#b8e24a"/></linearGradient></defs><rect width="100" height="70" fill="url(#ge)"/><g fill="#fff" opacity=".5"><circle cx="18" cy="16" r="1.4"/><circle cx="84" cy="12" r="1"/><circle cx="78" cy="30" r="1.6"/><circle cx="12" cy="44" r="1"/><circle cx="90" cy="50" r="1.2"/></g><path d="M50 22 L68 70 H32Z" fill="url(#rb)" stroke="#6fb6d4" stroke-width=".6"/><path d="M50 22 L57 70 H43Z" fill="#cfeefa"/><path d="M42 40 Q34 46 30 54" fill="none" stroke="#eaf8ff" stroke-width="4" stroke-linecap="round"/><path d="M58 40 Q68 38 72 30" fill="none" stroke="#eaf8ff" stroke-width="4" stroke-linecap="round"/><path d="M41.5 17 L33 11 L42 19Z M58.5 17 L67 11 L58 19Z" fill="#f3d6c0"/><circle cx="50" cy="18" r="8" fill="#f6dcc6"/><path d="M41 18 Q41 7 50 7 Q60 7 59 18 Q56 12 50 12 Q44 12 41 18Z" fill="#f2e7a8"/><path d="M42 14 Q38 26 40 34 M58 14 Q62 26 60 34" fill="none" stroke="#f2e7a8" stroke-width="2.4"/><circle cx="47" cy="19" r="1" fill="#1b4a63"/><circle cx="53" cy="19" r="1" fill="#1b4a63"/><path d="M48 23 Q50 24.5 52 23" fill="none" stroke="#b36a5a" stroke-width=".7"/><g transform="translate(73 22)"><rect x="-2.5" y="-9" width="5" height="5" rx="1" fill="#e8f6ff" stroke="#6fb6d4" stroke-width=".5"/><path d="M-2.5 -4 L-8 8 Q-8 11 -5 11 H5 Q8 11 8 8 L2.5 -4Z" fill="#e8f6ff" fill-opacity=".55" stroke="#ffffff" stroke-width=".8"/><path d="M-6.3 4 L6.3 4 L7.6 8 Q7.6 10.4 5 10.4 H-5 Q-7.6 10.4 -7.6 8Z" fill="url(#lq)"/><text x="0" y="1.8" text-anchor="middle" font-size="3.2" font-family="sans-serif" font-weight="700" fill="#1b4a63">12%</text></g><g fill="none" stroke="#ffffff" stroke-width=".7" opacity=".9"><circle cx="76" cy="12" r="2"/><circle cx="80" cy="6" r="1.4"/><circle cx="71" cy="8" r="1"/><circle cx="26" cy="50" r="2.4"/><circle cx="22" cy="40" r="1.4"/><circle cx="31" cy="44" r="1"/></g><path d="M18 62 Q30 52 44 60" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="1.5 2" opacity=".8"/></svg>';
+M('m21','Elfo Sanitizador','PREP',4,900,1900,'rara','Ao ser Invocado: remova todas as reduções de ATK/DEF (impurezas) dos monstros que você controla. Por 2 rodadas, os monstros com face para cima que você controla não podem perder ATK/DEF por efeitos do oponente nem ser escolhidos como alvo por efeitos de Patologias.','Onde ele passa, nada de mofo, nada de impureza.',{onSummon:async p=>{let n=0;for(const m of PL(p).mz)if(m){if(m.atkPerm<0){m.atkPerm=0;n++}if(m.defPerm<0){m.defPerm=0;n++}fxOn(m.uid,'fx-flash')}G.sanit[p]=G.turn+3;AU.sfx('heal');log(`Elfo Sanitizador limpou ${n} impureza(s). Campo sanitizado por 2 rodadas.`)}});
+Object.assign(CARDS.m21,{attr:'LUZ',race:'Mago',base:'Base: Mystical Elf (Nv 4 · 800/2000) — ganhou efeito; ATK +100, DEF −100',produto:'Hipoclorito de sódio 12% de cloro ativo — Quimidrol',porque:'Ação sanitizante do cloro ativo: remove impurezas e mofo da superfície. Duração informada de até 2 horas, traduzida em 2 rodadas de proteção. (Dados a confirmar na ficha técnica.)',art:ELFART});
+
+F('f01','Guardião de Superfície','IMP',7,2600,2800,'epica',['PREP','IMP'],'Não é afetado por efeitos de Armadilha. Outros monstros que você controla ganham 300 DEF.','Quando a base certa encontra a proteção certa.',{trapImmune:true,auraOther:(m,w)=>w==='def'?300:0});
+F('f02','Dragão da Cobertura Total','DRA',8,3000,2500,'lendaria',['DRA','ACA'],'Perfurante.','Uma única demão. Nada fica por baixo.',{piercing:true});
+F('f03','Mestre Artesão','FER',6,2300,2000,'super',['FER','ACA'],'Ao ser Invocado: compre 2 cartas.','A ferramenta certa nas mãos de quem sabe.',{onSummon:async p=>drawCards(p,2)});
+F('f04','Quimera da Deterioração','PAT',8,2800,2200,'epica',['PAT','PAT'],'Ao ser Invocado: destrua 1 monstro do oponente.','Todas as patologias, um só corpo.',{onSummon:async p=>{const o=PL(opp(p)).mz.filter(m=>m&&!shielded(m));if(!o.length)return;const t=await choose(p,o,'Quimera: destrua 1 monstro',monVal);if(t)await destroyCard(t)}});
+F('f05','Golem Restaurador','IMP',6,2200,2400,'rara',['IMP','FER'],'Na sua Fase de Preparação: ganhe 800 PV.','Conserta enquanto protege.',{onStandby:async p=>heal(p,800)});
+R('r01','Titã da Restauração','PREP',8,3200,3000,'mitica','Só pode ser Invocado por Ritual com "Rito da Renovação". Ao ser Invocado: destrua todas as cartas na Zona de Mágicas/Armadilhas do oponente.','Desperta quando tudo precisa recomeçar.',{onSummon:async p=>{for(const s of PL(opp(p)).sz.slice())if(s)await destroyCard(s)}});
+
+S('s01','Combinação Perfeita','fusion','rara','Envie ao Descarte os materiais listados (da mão ou do seu campo) e Invoque por Fusão 1 monstro do seu Deck de Fusão.','Duas forças, um resultado maior.',{can:p=>fusionOptions(p).length>0,act:p=>doFusion(p),aiTargets:p=>fusionOptions(p).length>0});
+S('s02','Preparação de Superfície','equip','comum','Equipe a 1 monstro seu: +500 ATK e DEF. Se for de Preparação ou Acabamento: +800 em vez disso.','Tudo começa pela base.',{target:'own',equip:(m,w)=>['PREP','ACA'].includes(D(m.id).fam)?800:500});
+S('s03','Fita de Proteção Eurocel','equip','comum','Equipe a 1 monstro seu: +300 DEF e ele não pode ser destruído em batalha.','O que está protegido, fica perfeito.',{target:'own',equip:(m,w)=>w==='def'?300:0,battleImmune:true});
+S('s04','Poder de Cobertura','normal','comum','1 monstro com face para cima seu ganha 1000 ATK até o fim do turno.','Rende mais do que parece.',{can:p=>PL(p).mz.some(m=>m&&m.faceUp),act:async p=>{const t=await choose(p,PL(p).mz.filter(m=>m&&m.faceUp),'Escolha quem ganha +1000 ATK',m=>stat(m,'atk')*(m.pos==='atk'?1:.2));if(t){t.atkTemp+=1000;fxOn(t.uid,'fx-flash');log(`${D(t.id).name} +1000 ATK até o fim do turno.`)}}});
+S('s05','Recuperação de Recursos','normal','super','Compre 2 cartas. (Limite: 1 por deck)','Planejamento devolve o que o improviso gasta.',{can:p=>PL(p).deck.length>=2,act:p=>drawCards(p,2)},1);
+S('s06','Remoção Completa','normal','comum','Destrua 1 carta na Zona de Mágicas/Armadilhas do oponente.','Antes de pintar, tire o que está solto.',{can:p=>PL(opp(p)).sz.some(Boolean),act:async p=>{const t=await choose(p,PL(opp(p)).sz.filter(Boolean),'Destrua 1 Mágica/Armadilha',aiValST);if(t)await destroyCard(t)}});
+S('s07','Retoque','normal','rara','Invoque por Invocação-Especial 1 monstro de Nível 4 ou menor do seu Descarte. (Limite: 1 por deck)','Um detalhe e volta a ficar perfeito.',{can:p=>freeMZ(p)>=0&&PL(p).grave.some(x=>D(x.id).type==='monster'&&D(x.id).lv<=4),act:async p=>{const t=await choose(p,PL(p).grave.filter(x=>D(x.id).type==='monster'&&D(x.id).lv<=4),'Retoque: traga 1 monstro de volta',m=>D(m.id).atk);if(t){PL(p).grave.splice(PL(p).grave.indexOf(t),1);await specialSummon(p,t,'atk')}}},1);
+S('s08','Demão Final','normal','rara','Destrua 1 monstro com face para cima do oponente com 1500 ATK ou menos.','Acabou. Sem retoque.',{can:p=>PL(opp(p)).mz.some(m=>m&&m.faceUp&&stat(m,'atk')<=1500),act:async p=>{const t=await choose(p,PL(opp(p)).mz.filter(m=>m&&m.faceUp&&stat(m,'atk')<=1500),'Destrua 1 monstro (ATK ≤ 1500)',monVal);if(t)await destroyCard(t)}});
+S('s09','Ateliê das Cores','cont','rara','Contínua: monstros de Acabamento e Dragão que você controla ganham 200 ATK.','Onde as cores ganham coragem.',{aura:(m,w)=>w==='atk'&&['ACA','DRA'].includes(D(m.id).fam)?200:0});
+S('s10','Rito da Renovação','ritual','rara','Ofereça monstros da mão ou do campo cujos Níveis somem 8 ou mais e Invoque por Ritual "Titã da Restauração" da sua mão.','Para renovar, é preciso abrir mão.',{can:p=>ritualPossible(p),act:p=>doRitual(p)});
+S('s11','Ambiente Úmido','cont','comum','Contínua: Patologias que você controla ganham 200 ATK.','O lugar perfeito para o que ninguém quer.',{aura:(m,w)=>w==='atk'&&D(m.id).fam==='PAT'?200:0});
+
+T('t01','Umidade Inesperada','comum','Quando o oponente declarar um ataque: anule o ataque e encerre a Fase de Batalha.','Ninguém conferiu a previsão.',{trigger:'attack',can:()=>true,act:async()=>({negate:true,endBattle:true})});
+T('t02','Aderência Insuficiente','rara','Quando o oponente Invocar um monstro com 1500 ATK ou mais: destrua esse monstro.','Sem preparo, nada fica de pé.',{trigger:'summon',can:ev=>ev.monster.faceUp&&stat(ev.monster,'atk')>=1500&&!trapImmune(ev.monster),act:async ev=>{await destroyCard(ev.monster);return{destroyed:true}}});
+T('t03','Contra-ataque Técnico','super','Quando o oponente declarar um ataque: destrua o monstro atacante.','Quem conhece a técnica sabe responder.',{trigger:'attack',can:ev=>!trapImmune(ev.attacker),act:async ev=>{await destroyCard(ev.attacker);return{negate:true}}});
+T('t04','Superfície Comprometida','rara','Quando o oponente ativar uma carta Mágica: anule a ativação e destrua essa carta.','Sobre base ruim, nada funciona.',{trigger:'spell',can:()=>true,act:async()=>({negate:true})});
+T('t05','Escudo de Selante','comum','Quando o oponente declarar um ataque: nesta batalha você não recebe dano e o monstro atacado não é destruído.','Selado. Ponto.',{trigger:'attack',can:()=>true,act:async()=>({noDamage:true,noDestroy:true})});
+T('t06','Infiltração','comum','Quando o oponente declarar um ataque: o monstro atacante perde 800 ATK permanentemente.','Começa pequena e enfraquece tudo.',{trigger:'attack',can:ev=>!trapImmune(ev.attacker)&&!shielded(ev.attacker),act:async ev=>{ev.attacker.atkPerm-=800;fxOn(ev.attacker.uid,'fx-flash');log(`${D(ev.attacker.id).name} perdeu 800 ATK.`);return{}}});
+
+/* ======================= ILLUSTRATION GENERATOR ======================= */
+const mix=(h,t,a)=>{const f=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=f(h),B=f(t);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*a).toString(16).padStart(2,'0')).join('')};
+const LT=(h,a)=>mix(h,'#ffffff',a),DK=(h,a)=>mix(h,'#000000',a);
+function IT(k,x,y,s,r,c){const g=b=>`<g transform="translate(${x} ${y}) rotate(${r||0}) scale(${s||1})">${b}</g>`;switch(k){
+ case'roller':return g(`<rect x="-8" y="-15" width="16" height="6.5" rx="3.2" fill="#f6efe0" stroke="#0005" stroke-width=".5"/><rect x="-7" y="-14.6" width="14" height="1.6" rx=".8" fill="#fff"/><path d="M8 -11.8 H11 V-5 H0 V1" fill="none" stroke="#6b6b6b" stroke-width="1.4" stroke-linejoin="round"/><rect x="-1.4" y="0" width="2.8" height="9" rx="1" fill="${c}"/>`);
+ case'brush':return g(`<rect x="-1.3" y="-4" width="2.6" height="13" rx="1" fill="#8b5a2b"/><rect x="-2.6" y="-8" width="5.2" height="4.2" rx=".6" fill="#c9ccd1"/><path d="M-2.6 -8 L-3 -14 Q0 -16.5 3 -14 L2.6 -8Z" fill="${c}"/>`);
+ case'spatula':return g(`<rect x="-1.2" y="-1" width="2.4" height="10" rx="1" fill="#2c2c2c"/><path d="M-1.6 -1 L-6 -13 H6 L1.6 -1Z" fill="#dfe6ec" stroke="#8a96a3" stroke-width=".5"/><path d="M-5 -12.2 H5" stroke="#fff" stroke-width=".6"/>`);
+ case'sand':return g(`<rect x="-7" y="-9" width="14" height="18" rx="1.5" fill="#c98a3a" stroke="#6b4214" stroke-width=".6"/>`+Array.from({length:16},(_,i)=>`<circle cx="${(-5.5+(i*37%11)).toFixed(1)}" cy="${(-7.5+(i*53%15)).toFixed(1)}" r=".55" fill="#6b4214"/>`).join(''));
+ case'can':return g(`<path d="M-7 -8 V8 Q0 11 7 8 V-8Z" fill="#cfd5db"/><path d="M-7 -8 V8 Q-4 9.6 -3 9.8 V-8Z" fill="#fff" opacity=".35"/><ellipse cx="0" cy="-8" rx="7" ry="2.4" fill="#eef2f5" stroke="#8a96a3" stroke-width=".4"/><rect x="-7" y="-3" width="14" height="7" fill="${c}"/><path d="M-6 -9 Q0 -18 6 -9" fill="none" stroke="#555" stroke-width=".8"/>`);
+ case'shield':return g(`<path d="M0 -13 L10 -9 Q10 5 0 13 Q-10 5 -10 -9Z" fill="${c}" stroke="#ffd77a" stroke-width="1.2"/><path d="M0 -9 L6 -6.5 Q6 3 0 8.5Z" fill="#fff" opacity=".28"/><circle cx="0" cy="-1" r="2.6" fill="#ffd77a"/>`);
+ case'flask':return g(`<rect x="-2.4" y="-12" width="4.8" height="4.6" rx="1" fill="#e8f6ff"/><path d="M-2.4 -7.6 L-8 6 Q-8 9 -5 9 H5 Q8 9 8 6 L2.4 -7.6Z" fill="#e8f6ff" fill-opacity=".55" stroke="#fff" stroke-width=".8"/><path d="M-6.3 2 H6.3 L7.6 6 Q7.6 8.4 5 8.4 H-5 Q-7.6 8.4 -7.6 6Z" fill="${c}"/>`);
+ case'bow':return g(`<path d="M-3 -14 Q8 0 -3 14" fill="none" stroke="#8b5a2b" stroke-width="1.6"/><path d="M-3 -14 V14" stroke="#fff" stroke-width=".4"/><path d="M-3 0 H14" stroke="${c}" stroke-width=".9"/><path d="M15 0 l-3.4 -1.8 v3.6z" fill="${c}"/>`);
+ case'staff':return g(`<path d="M0 -16 V18" stroke="#6b4214" stroke-width="1.8"/><circle cx="0" cy="-17" r="3.4" fill="${c}" stroke="#fff" stroke-width=".6"/><circle cx="-1" cy="-18" r="1.1" fill="#fff" opacity=".85"/>`);
+ case'sword':return g(`<path d="M0 -19 L1.8 -15.5 V4 H-1.8 V-15.5Z" fill="#eef3f7" stroke="#8a96a3" stroke-width=".4"/><path d="M0 -17 V3" stroke="#fff" stroke-width=".5"/><rect x="-5.5" y="4" width="11" height="2.2" rx="1" fill="#ffd77a"/><rect x="-1.1" y="6.2" width="2.2" height="6" fill="#5a3a1a"/>`);
+ case'tape':return g(`<circle r="8" fill="#e9dcae" stroke="#b9a66a" stroke-width=".8"/><circle r="5.2" fill="none" stroke="#d8c890" stroke-width=".5"/><circle r="4" fill="#2a2a2a"/><circle r="4" fill="none" stroke="#f3ead0" stroke-width="1.2"/><path d="M6.5 4.6 L16 11 L14 14.5 L4.4 7.6Z" fill="#e9dcae"/>`);
+ }return''}
+const Mg=id=>`url(#M${id})`;
+function defs(id,bg,m){return`<defs><radialGradient id="B${id}" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="${bg[0]}"/><stop offset="1" stop-color="${bg[1]}"/></radialGradient><linearGradient id="M${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${LT(m,.45)}"/><stop offset=".5" stop-color="${m}"/><stop offset="1" stop-color="${DK(m,.45)}"/></linearGradient><radialGradient id="G${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`}
+function backdrop(id,bg,seed){const r=hash(seed);let p='';for(let i=0;i<12;i++)p+=`<circle cx="${(r()*100).toFixed(1)}" cy="${(r()*60).toFixed(1)}" r="${(.4+r()*1.6).toFixed(1)}" fill="#fff" opacity="${(.15+r()*.4).toFixed(2)}"/>`;
+ return`<rect width="100" height="70" fill="url(#B${id})"/><circle cx="50" cy="34" r="30" fill="url(#G${id})" opacity=".35"/>${p}<ellipse cx="50" cy="66.5" rx="24" ry="3.2" fill="#000" opacity=".35"/>`}
+const BODY={
+ knight(id,c,o){const M=Mg(id),k=DK(c.m,.55);return`${o.cape!==0?`<path d="M38 27 Q50 24 62 27 L71 66 H29Z" fill="${DK(c.a,.25)}"/><path d="M38 27 L33 66 H29Z" fill="#000" opacity=".2"/>`:''}
+<rect x="41.5" y="49" width="6.5" height="16" rx="2" fill="${DK(c.m,.3)}"/><rect x="52" y="49" width="6.5" height="16" rx="2" fill="${DK(c.m,.3)}"/><path d="M40 63 h9 v3.4 h-10z M51 63 h9 v3.4 h-10z" fill="${DK(c.m,.6)}"/>
+<path d="M38 27 Q50 22 62 27 L59.5 50 H40.5Z" fill="${M}" stroke="${k}" stroke-width=".6"/><path d="M39 28 Q44 25 50 24.5" stroke="#fff" stroke-opacity=".5" stroke-width=".8" fill="none"/>
+<path d="M44 30 L50 40 L56 30" fill="none" stroke="${c.a}" stroke-width="1.5"/><rect x="40" y="46" width="20" height="4" rx="1" fill="${c.a}"/><rect x="48" y="46.4" width="4" height="3.2" rx=".6" fill="#ffd77a"/>
+<path d="M37 33 Q31 41 33 48" stroke="${M}" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M63 33 Q70 37 73 43" stroke="${M}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="37.5" cy="28.5" rx="6.5" ry="5" fill="${M}" stroke="${k}" stroke-width=".6"/><ellipse cx="62.5" cy="28.5" rx="6.5" ry="5" fill="${M}" stroke="${k}" stroke-width=".6"/>
+<path d="M42.5 25 V14 Q50 5 57.5 14 V25 Q50 27.5 42.5 25Z" fill="${M}" stroke="${k}" stroke-width=".6"/><path d="M44 13 Q47 9 50 8.4" stroke="#fff" stroke-opacity=".6" stroke-width=".8" fill="none"/>
+<rect x="44.5" y="15.5" width="11" height="3.2" rx="1" fill="#111"/><rect x="46" y="16.5" width="3" height="1.2" fill="${c.e}"/><rect x="51" y="16.5" width="3" height="1.2" fill="${c.e}"/>
+${o.plume?`<path d="M50 8 Q58 1 67 6 Q60 6 56 11 Q53 8 50 10Z" fill="${c.a}"/>`:''}${o.horns?`<path d="M43 14 Q35 9 36 2 Q40 9 45 11Z M57 14 Q65 9 64 2 Q60 9 55 11Z" fill="#ece4cf" stroke="#8a7a5a" stroke-width=".4"/>`:''}${o.crown?`<path d="M42.5 9.5 L44.5 3.5 L47.5 8 L50 2 L52.5 8 L55.5 3.5 L57.5 9.5Z" fill="#ffd77a" stroke="#a87a1a" stroke-width=".4"/>`:''}
+${o.r?IT(o.r,74,42,o.rs||1,o.rr==null?-15:o.rr,c.i||c.a):''}${o.l?IT(o.l,30,45,o.ls||1,o.lr||0,c.i||c.a):''}`},
+ mage(id,c,o){const M=Mg(id);return`${o.wings?`<ellipse cx="36" cy="30" rx="13" ry="7" transform="rotate(-25 36 30)" fill="${LT(c.a,.5)}" opacity=".55"/><ellipse cx="64" cy="30" rx="13" ry="7" transform="rotate(25 64 30)" fill="${LT(c.a,.5)}" opacity=".55"/>`:''}
+<path d="M50 23 L68 66 H32Z" fill="${M}" stroke="${DK(c.m,.5)}" stroke-width=".6"/><path d="M50 25 L56.5 66 H43.5Z" fill="${LT(c.m,.4)}" opacity=".55"/><path d="M33 66 H67" stroke="${c.a}" stroke-width="1.6"/><path d="M46 33 H54" stroke="${c.a}" stroke-width="1.4"/>
+<path d="M43 30 Q35 38 31 44" stroke="${M}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M57 30 Q66 32 71 36" stroke="${M}" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="31" cy="44.5" r="2.1" fill="${c.s}"/><circle cx="71.5" cy="36.5" r="2.1" fill="${c.s}"/>
+${o.ears?`<path d="M42.5 17 L35 12 L43 19.5Z M57.5 17 L65 12 L57 19.5Z" fill="${c.s}"/>`:''}<circle cx="50" cy="18" r="7.2" fill="${c.s}"/>
+<path d="M42.4 19 Q41 7 50 7 Q59.5 7 57.6 19 Q55 12.5 50 12.5 Q45 12.5 42.4 19Z" fill="${c.h||'#3a2a1a'}"/>${o.long?`<path d="M42.6 15 Q39 27 41 35 M57.4 15 Q61 27 59 35" fill="none" stroke="${c.h||'#3a2a1a'}" stroke-width="2.6"/>`:''}
+<circle cx="47.2" cy="19" r="1" fill="${c.e}"/><circle cx="52.8" cy="19" r="1" fill="${c.e}"/><path d="M48.2 22.6 Q50 23.8 51.8 22.6" fill="none" stroke="#9a5a4a" stroke-width=".6"/>
+${o.hat?`<path d="M39 12.5 Q50 9.5 61 12.5 Q56 10 53 -2 Q51 6 47 10 Q43 11 39 12.5Z" fill="${DK(c.m,.2)}" stroke="${c.a}" stroke-width=".6"/><ellipse cx="50" cy="12.6" rx="12" ry="2" fill="${DK(c.m,.35)}"/>`:''}${o.hood?`<path d="M41 22 Q38 6 50 5 Q62 6 59 22 Q57 11 50 10.5 Q43 11 41 22Z" fill="${DK(c.m,.15)}"/>`:''}
+${o.r?IT(o.r,73,32,o.rs||1,o.rr==null?-10:o.rr,c.i||c.a):''}${o.l?IT(o.l,29,42,o.ls||1,o.lr||0,c.i||c.a):''}`},
+ golem(id,c,o){const M=Mg(id),k=DK(c.m,.55),w=o.wide?4:0;return`<rect x="${26-w}" y="27" width="10" height="23" rx="4" fill="${M}" stroke="${k}" stroke-width=".6"/><rect x="${64+w}" y="27" width="10" height="23" rx="4" fill="${M}" stroke="${k}" stroke-width=".6"/><circle cx="${31-w}" cy="52" r="5.5" fill="${DK(c.m,.2)}" stroke="${k}" stroke-width=".6"/><circle cx="${69+w}" cy="52" r="5.5" fill="${DK(c.m,.2)}" stroke="${k}" stroke-width=".6"/>
+<rect x="37" y="50" width="10" height="16" rx="2" fill="${DK(c.m,.3)}"/><rect x="53" y="50" width="10" height="16" rx="2" fill="${DK(c.m,.3)}"/>
+<path d="M${34-w} 26 Q50 19 ${66+w} 26 L64 52 H36Z" fill="${M}" stroke="${k}" stroke-width=".7"/><path d="M${36-w} 27 Q43 23.5 50 22.5" stroke="#fff" stroke-opacity=".45" stroke-width="1" fill="none"/>
+<path d="M40 31 l5 4 -3 5 6 3 M58 30 l-4 6 5 3" fill="none" stroke="${DK(c.m,.5)}" stroke-width=".7"/><path d="M44 42 H56 M50 36 V48" stroke="${c.a}" stroke-width="1.6" opacity=".9"/><circle cx="50" cy="42" r="3" fill="${c.a}" opacity=".9"/>
+<rect x="42" y="10" width="16" height="15" rx="4" fill="${M}" stroke="${k}" stroke-width=".6"/><rect x="44.5" y="15.5" width="4" height="2.2" rx=".6" fill="${c.e}"/><rect x="51.5" y="15.5" width="4" height="2.2" rx=".6" fill="${c.e}"/>${o.drip?`<path d="M38 52 q1 5 0 7 M62 50 q1 6 0 9" stroke="${c.a}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>`:''}`},
+ dragon(id,c,o){const M=Mg(id),k=DK(c.m,.55);return`<path d="M52 34 Q58 6 88 4 Q79 14 83 19 Q72 18 74 27 Q66 25 63 35Z" fill="${DK(c.m,.15)}" stroke="${k}" stroke-width=".6"/><path d="M58 30 L80 8 M62 32 L78 17 M66 34 L74 25" stroke="${k}" stroke-width=".6"/>
+<path d="M66 48 Q86 52 92 66 Q82 58 64 54Z" fill="${M}" stroke="${k}" stroke-width=".6"/><path d="M84 56 l5 -3 -1 5z M78 53 l4 -4 0 5z" fill="${c.a}"/>
+<ellipse cx="54" cy="46" rx="18" ry="11" fill="${M}" stroke="${k}" stroke-width=".7"/><path d="M42 50 Q54 58 66 50" fill="none" stroke="${LT(c.m,.5)}" stroke-width="2" opacity=".6"/>
+<path d="M44 55 l-3 11 h6 l1 -9 M60 55 l1 11 h6 l-3 -10" fill="${DK(c.m,.25)}"/>
+<path d="M45 43 Q34 33 30 22 Q27 15 34 13 L39 17 Q40 24 49 36Z" fill="${M}" stroke="${k}" stroke-width=".6"/>
+<path d="M33 13 Q22 10 13 15 L22 18 L14 21 Q24 24 36 20Z" fill="${M}" stroke="${k}" stroke-width=".6"/><path d="M15 20.5 l2 2 2 -1.6 2 2 2 -1.6" fill="none" stroke="#fff" stroke-width=".6"/>
+<path d="M30 12 Q31 5 36 2 Q34 8 35 12Z M34 13 Q38 7 43 6 Q39 10 38 14Z" fill="${c.a}"/><circle cx="28" cy="15" r="1.5" fill="${c.e}"/><circle cx="28.3" cy="14.7" r=".5" fill="#fff"/>
+${o.breath?`<path d="M13 18 Q4 16 0 20 Q6 21 2 26 Q9 23 13 21Z" fill="${c.a}" opacity=".85"/>`:''}${o.spores?Array.from({length:7},(_,i)=>`<circle cx="${20+i*9}" cy="${8+(i*13%20)}" r="${1+(i%3)*.6}" fill="${c.a}" opacity=".7"/>`).join(''):''}`},
+ baby(id,c,o){const M=Mg(id),k=DK(c.m,.55);return`<path d="M60 50 Q74 54 76 64 Q70 58 58 56Z" fill="${M}" stroke="${k}" stroke-width=".5"/><path d="M56 34 Q66 22 74 26 Q68 30 69 36Z M44 34 Q34 22 26 26 Q32 30 31 36Z" fill="${LT(c.a,.3)}" stroke="${k}" stroke-width=".5" opacity=".9"/>
+<ellipse cx="50" cy="48" rx="13" ry="12" fill="${M}" stroke="${k}" stroke-width=".7"/><ellipse cx="50" cy="51" rx="7.5" ry="7" fill="${LT(c.m,.55)}"/><path d="M42 58 l-1.5 7 h5 M58 58 l1.5 7 h-5" fill="${DK(c.m,.2)}"/>
+<circle cx="50" cy="28" r="11" fill="${M}" stroke="${k}" stroke-width=".7"/><path d="M42 20 Q40 13 44 11 Q44 16 46 18Z M58 20 Q60 13 56 11 Q56 16 54 18Z" fill="${c.a}"/>
+<ellipse cx="45.5" cy="28" rx="2.6" ry="3.2" fill="#fff"/><ellipse cx="54.5" cy="28" rx="2.6" ry="3.2" fill="#fff"/><circle cx="46" cy="28.6" r="1.6" fill="${c.e}"/><circle cx="54" cy="28.6" r="1.6" fill="${c.e}"/><path d="M47 34 Q50 36 53 34" fill="none" stroke="${k}" stroke-width=".7"/>
+${o.rainbow?`<path d="M20 64 Q50 30 80 64" fill="none" stroke="#ff5a5a" stroke-width="1.2" opacity=".5"/><path d="M23 64 Q50 34 77 64" fill="none" stroke="#ffd24d" stroke-width="1.2" opacity=".5"/><path d="M26 64 Q50 38 74 64" fill="none" stroke="#4fd38a" stroke-width="1.2" opacity=".5"/>`:''}`},
+ zombie(id,c,o){const M=Mg(id),k=DK(c.m,.55);return`<path d="M43 50 L38 66 h6 l4 -14 M55 50 l2 16 h6 l-3 -16" fill="${DK(c.m,.35)}"/>
+<path d="M40 30 Q53 23 63 31 L60 52 Q50 55 41 52Z" fill="${M}" stroke="${k}" stroke-width=".6" transform="rotate(8 50 40)"/><path d="M41 50 l3 4 3 -3 3 4 3 -3 3 4 3 -4" fill="none" stroke="${k}" stroke-width=".8"/>
+<path d="M60 32 Q70 33 78 38" stroke="${c.s}" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M56 38 Q66 41 74 46" stroke="${c.s}" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M78 38 l3 -1 M78 38 l3 1 M74 46 l3 -1 M74 46 l3 1" stroke="${c.s}" stroke-width="1.2"/>
+<circle cx="58" cy="20" r="7.5" fill="${c.s}" stroke="${k}" stroke-width=".5"/><ellipse cx="56" cy="19" rx="1.8" ry="2.2" fill="#111"/><ellipse cx="61.5" cy="19.6" rx="1.6" ry="2" fill="#111"/><circle cx="56" cy="19.2" r=".8" fill="${c.e}"/><circle cx="61.5" cy="19.8" r=".7" fill="${c.e}"/><path d="M55 24 h6" stroke="#111" stroke-width=".8"/><path d="M56 24 v1.2 M58 24 v1.2 M60 24 v1.2" stroke="#ddd" stroke-width=".5"/>
+${o.rust?`<circle cx="47" cy="36" r="3" fill="${c.a}" opacity=".7"/><circle cx="54" cy="44" r="2.2" fill="${c.a}" opacity=".7"/><circle cx="61" cy="17" r="1.8" fill="${c.a}" opacity=".8"/><circle cx="70" cy="40" r="1.4" fill="${c.a}" opacity=".8"/>`:''}`},
+ ghost(id,c,o){const M=Mg(id);return`<path d="M33 64 Q29 32 50 15 Q71 32 67 64 L62 58 L56 64 L50 58 L44 64 L38 58Z" fill="${M}" opacity=".88"/><path d="M36 50 Q35 30 50 18" stroke="#fff" stroke-opacity=".3" stroke-width="1.4" fill="none"/>
+<path d="M34 40 Q24 36 20 28 M66 40 Q76 36 80 28" stroke="${M}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>
+<ellipse cx="44.5" cy="33" rx="3" ry="4" fill="#111"/><ellipse cx="55.5" cy="33" rx="3" ry="4" fill="#111"/><circle cx="44.5" cy="33.6" r="1.4" fill="${c.e}"/><circle cx="55.5" cy="33.6" r="1.4" fill="${c.e}"/><path d="M45 43 Q50 40 55 43 Q50 47 45 43Z" fill="#111"/>
+${Array.from({length:14},(_,i)=>`<circle cx="${(14+((i*29)%74)).toFixed(0)}" cy="${(6+((i*17)%52)).toFixed(0)}" r="${(.8+(i%4)*.5).toFixed(1)}" fill="${c.a}" opacity=".75"/>`).join('')}`},
+ bubble(id,c,o){return`<circle cx="50" cy="38" r="21" fill="${c.m}" opacity=".45" stroke="#fff" stroke-width=".8"/><circle cx="50" cy="38" r="21" fill="url(#G${id})" opacity=".25"/><path d="M36 28 Q40 20 48 18" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/>
+<ellipse cx="44" cy="40" rx="3.2" ry="4" fill="#fff"/><ellipse cx="56" cy="40" rx="3.2" ry="4" fill="#fff"/><circle cx="44.6" cy="41" r="1.8" fill="${c.e}"/><circle cx="55.4" cy="41" r="1.8" fill="${c.e}"/><path d="M45 49 Q50 52 55 49" fill="none" stroke="${DK(c.m,.5)}" stroke-width="1"/>
+<circle cx="76" cy="24" r="5" fill="${c.m}" opacity=".4" stroke="#fff" stroke-width=".5"/><circle cx="24" cy="50" r="4" fill="${c.m}" opacity=".4" stroke="#fff" stroke-width=".5"/><circle cx="80" cy="50" r="2.6" fill="${c.m}" opacity=".4" stroke="#fff" stroke-width=".5"/>
+<path d="M50 59 q1 4 0 6 M42 58 q1 3 0 5" stroke="${c.m}" stroke-width="1.4" stroke-linecap="round"/>`},
+ bug(id,c,o){const M=Mg(id),k=DK(c.m,.55);let seg='';for(let i=0;i<5;i++){const x=70-i*9,y=50-Math.sin(i*.9)*4;seg+=`<path d="M${x-2} ${y+4} l-3 8 M${x+2} ${y+4} l3 8" stroke="${k}" stroke-width="1"/><ellipse cx="${x}" cy="${y}" rx="6" ry="5" fill="${M}" stroke="${k}" stroke-width=".6"/><path d="M${x-2} ${y-4.6} l1 -4 1.4 3.6 M${x+1.5} ${y-4.4} l1.6 -3 .6 3.2" fill="#f4f8ff" stroke="#c9d6e6" stroke-width=".3"/>`}
+ return`${seg}<circle cx="27" cy="44" r="7" fill="${M}" stroke="${k}" stroke-width=".6"/><path d="M24 38 Q20 28 14 26 M30 38 Q32 28 38 25" fill="none" stroke="${k}" stroke-width=".9"/><circle cx="24.5" cy="43" r="1.6" fill="${c.e}"/><circle cx="29.5" cy="43" r="1.6" fill="${c.e}"/><path d="M22 48 l2 2 2 -2 2 2 2 -2" fill="none" stroke="#fff" stroke-width=".7"/>
+<path d="M10 62 h80" stroke="#f4f8ff" stroke-width="1" stroke-dasharray="2 3" opacity=".7"/>`},
+ titan(id,c,o){return`<circle cx="50" cy="26" r="25" fill="none" stroke="${c.a}" stroke-width="1.4" opacity=".7"/><circle cx="50" cy="26" r="21" fill="none" stroke="#fff" stroke-width=".5" opacity=".6" stroke-dasharray="2 2"/><g transform="translate(50 66) scale(1.12) translate(-50 -66)">${BODY.knight(id,c,o)}</g>`},
+ lord(id,c,o){return`<path d="M40 30 Q20 10 6 14 Q14 20 10 28 Q20 26 24 34 Q30 30 38 38Z M60 30 Q80 10 94 14 Q86 20 90 28 Q80 26 76 34 Q70 30 62 38Z" fill="${DK(c.m,.35)}" stroke="${DK(c.m,.6)}" stroke-width=".6"/>${BODY.knight(id,c,Object.assign({horns:1,cape:0},o))}`},
+};
+const SCENE={
+ fusion:c=>`<g transform="translate(30 30) rotate(30)">${IT('can',0,0,1.4,0,c.a)}</g><g transform="translate(70 30) rotate(-30)">${IT('can',0,0,1.4,0,'#4fa3ff')}</g><path d="M38 40 Q50 56 62 40" fill="none" stroke="${c.a}" stroke-width="3"/><path d="M62 40 Q50 56 38 40" fill="none" stroke="#4fa3ff" stroke-width="3" opacity=".8"/><circle cx="50" cy="52" r="7" fill="#fff" opacity=".85"/><circle cx="50" cy="52" r="11" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="2 2"/>`,
+ layers:c=>`<g transform="skewX(-20) translate(14 0)">${[0,1,2,3].map(i=>`<rect x="22" y="${46-i*8}" width="56" height="7" rx="1" fill="${mix(c.a,'#ffffff',i*.22)}" stroke="#0004" stroke-width=".5"/>`).join('')}</g>${IT('roller',72,20,1.5,-30,'#e8343f')}`,
+ tape:c=>`${IT('tape',44,36,2.2,0)}<path d="M62 46 L92 60" stroke="#e9dcae" stroke-width="6"/><path d="M8 62 Q50 50 92 62" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="3 2"/>`,
+ stroke:c=>`<path d="M8 50 Q30 30 52 44 T96 34" fill="none" stroke="${c.a}" stroke-width="10" stroke-linecap="round" opacity=".9"/>${IT('roller',70,32,2,-35,'#e8343f')}`,
+ pot:c=>`${IT('can',50,40,2.2,0,c.a)}<path d="M24 34 V18 l-4 4 M24 18 l4 4 M76 34 V18 l-4 4 M76 18 l4 4" stroke="#fff" stroke-width="1.6" fill="none"/><rect x="18" y="40" width="10" height="14" rx="1.5" fill="#f3ecd9" transform="rotate(-12 23 47)"/><rect x="72" y="40" width="10" height="14" rx="1.5" fill="#f3ecd9" transform="rotate(12 77 47)"/>`,
+ scrape:c=>`<rect x="10" y="40" width="80" height="26" fill="${DK(c.a,.3)}"/><path d="M10 40 h30 l4 6 6 -4 6 5 v-7 h34" fill="${LT(c.a,.3)}"/><path d="M40 40 l4 6 6 -4 6 5" fill="none" stroke="#fff" stroke-width=".7"/>${IT('spatula',58,34,2.2,40)}`,
+ drop:c=>`<path d="M50 10 C60 26 68 34 68 44 A18 18 0 0 1 32 44 C32 34 40 26 50 10Z" fill="${c.a}" stroke="#fff" stroke-width="1"/><path d="M40 44 A10 10 0 0 0 48 54" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/>${IT('brush',76,30,1.8,30,c.a)}`,
+ final:c=>`<path d="M6 58 L94 20" stroke="${c.a}" stroke-width="14" stroke-linecap="round"/><path d="M6 58 L94 20" stroke="#fff" stroke-width="2" opacity=".5"/>${IT('brush',86,18,2.2,60,c.a)}`,
+ palette:c=>`<path d="M50 14 C74 14 86 30 80 44 C76 52 66 46 60 52 C54 58 60 66 46 64 C26 62 16 48 20 34 C24 22 36 14 50 14Z" fill="#e9d2a6" stroke="#8a6a3a" stroke-width=".8"/><circle cx="58" cy="54" r="4" fill="${DK(c.a,.4)}"/>${['#e8343f','#f2c14e','#3fcf8e','#4fa3ff','#a67cff','#fff'].map((f,i)=>`<circle cx="${32+(i%3)*14}" cy="${28+Math.floor(i/3)*12}" r="4.4" fill="${f}"/>`).join('')}`,
+ circle:c=>`<circle cx="50" cy="38" r="26" fill="none" stroke="${c.a}" stroke-width="1.6"/><circle cx="50" cy="38" r="21" fill="none" stroke="#fff" stroke-width=".6"/><path d="M50 14 L71 50 H29Z M50 62 L29 26 H71Z" fill="none" stroke="${c.a}" stroke-width="1.4"/><circle cx="50" cy="38" r="5" fill="#fff"/>`,
+ moist:c=>`<rect x="0" y="0" width="100" height="70" fill="${DK(c.a,.5)}" opacity=".35"/>${Array.from({length:7},(_,i)=>`<path d="M0 ${8+i*9} H100" stroke="#0003" stroke-width=".6"/>`).join('')}${Array.from({length:20},(_,i)=>`<circle cx="${(8+(i*37)%84)}" cy="${(8+(i*23)%54)}" r="${1+(i%4)}" fill="#3a4a1a" opacity=".75"/>`).join('')}<path d="M30 0 q2 14 0 22 M70 0 q2 20 0 30" stroke="#9fd8ff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`,
+ rain:c=>`<path d="M26 28 Q24 16 36 16 Q40 6 52 10 Q62 4 68 14 Q80 14 78 26 Q78 30 72 30 H32 Q26 30 26 28Z" fill="#dfe6ee" stroke="#8a96a3" stroke-width=".6"/>${Array.from({length:10},(_,i)=>`<path d="M${30+i*5} ${36+(i%3)*4} l-2 7" stroke="#9fd8ff" stroke-width="1.4" stroke-linecap="round"/>`).join('')}<path d="M10 64 Q50 56 90 64" stroke="#9fd8ff" stroke-width="1" fill="none" opacity=".7"/>`,
+ crack:c=>`<rect x="6" y="10" width="88" height="54" rx="2" fill="${LT(c.a,.6)}" opacity=".85"/><path d="M50 10 l-6 14 8 6 -10 12 6 8 -4 14" fill="none" stroke="#2a1a1a" stroke-width="1.4"/><path d="M44 24 l-14 -4 M52 30 l16 2 M42 42 l-16 6" stroke="#2a1a1a" stroke-width=".8"/><path d="M60 40 Q74 34 84 44 L80 54 Q70 50 62 54Z" fill="${DK(c.a,.2)}" stroke="#2a1a1a" stroke-width=".5"/>`,
+ tools:c=>`${IT('spatula',42,38,2.2,-35)}${IT('brush',58,38,2.2,35,c.a)}${Array.from({length:10},(_,i)=>`<path d="M50 30 L${50+Math.cos(i*.63)*34} ${30+Math.sin(i*.63)*30}" stroke="#fff" stroke-width=".6" opacity=".6"/>`).join('')}`,
+ broken:c=>`<circle cx="50" cy="36" r="22" fill="none" stroke="#2bb07a" stroke-width="2"/><path d="M50 14 L71 48 H29Z" fill="none" stroke="#2bb07a" stroke-width="1.4"/><path d="M32 12 L70 62" stroke="${c.a}" stroke-width="4"/><path d="M32 12 L70 62" stroke="#fff" stroke-width="1"/>`,
+ dome:c=>`<path d="M14 62 Q14 14 50 14 Q86 14 86 62Z" fill="${LT(c.a,.5)}" opacity=".35" stroke="#fff" stroke-width="1.2"/><path d="M22 54 Q22 24 46 20" stroke="#fff" stroke-width="1.4" fill="none" opacity=".7"/>${IT('can',50,48,1.6,0,c.a)}`,
+ seep:c=>`<rect x="56" y="4" width="40" height="62" fill="#b9a68a"/>${Array.from({length:6},(_,i)=>`<path d="M56 ${8+i*10} H96" stroke="#8a7a5a" stroke-width=".6"/>`).join('')}${Array.from({length:8},(_,i)=>`<path d="M${14+i*5} ${14+(i%3)*10} Q${30+i*4} ${30+(i%2)*6} 58 ${20+i*5}" fill="none" stroke="#7fd0ff" stroke-width="1.4" opacity=".75"/>`).join('')}<path d="M62 30 q4 10 2 16 q-4 6 2 14" stroke="#4a7aa0" stroke-width="3" fill="none" opacity=".6"/>`,
+};
+function artFrom(d){const s=d.ga;const id=d.id;const bg=s.bg||palette(d);
+ if(s.scene)return`<svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice">${defs(id,bg,s.a||'#ffffff')}<rect width="100" height="70" fill="url(#B${id})"/><circle cx="50" cy="36" r="34" fill="url(#G${id})" opacity=".3"/>${SCENE[s.scene]({a:s.a||'#ffffff'})}</svg>`;
+ const c={m:s.m,a:s.a,e:s.e||'#ffe27a',s:s.s||'#f1d3b8',h:s.h,i:s.i};
+ return`<svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice">${defs(id,bg,s.m)}${backdrop(id,bg,id)}${BODY[s.b](id,c,s.o||{})}</svg>`}
+
+/* ======================= CARD META: base Yu-Gi-Oh!, produto, arte ======================= */
+const META={
+ m01:{attr:'TERRA',race:'Guerreiro',base:'Base: Sangan (Nv 3 · 1000/600) — DEF +200; compra ao ser invocado',produto:'Categoria: rolo de pintura (produto específico a definir)',porque:'O rolo cobre grandes áreas com rapidez e rende mais: por isso compra uma carta.',ga:{b:'knight',m:'#7d8fa0',a:'#efa83c',bg:['#f6cf7a','#6a3a08'],o:{r:'roller',rs:1.2,plume:1}}},
+ m02:{attr:'VENTO',race:'Guerreiro',base:'Base: Spear Dragon (Nv 4 · 1900/0, perfurante) — Nv 3, 1100/600',produto:'Categoria: trincha (produto específico a definir)',porque:'A trincha alcança cantos e recortes onde o rolo não chega: atravessa a defesa (perfurante).',ga:{b:'knight',m:'#3d7aa0',a:'#ffd24d',bg:['#bfe8ff','#123a5a'],o:{r:'brush',rs:1.5,rr:-40,cape:0}}},
+ m03:{attr:'TERRA',race:'Guerreiro',base:'Base: Celtic Guardian (Nv 4 · 1400/1200) — DEF +400',produto:'Categoria: espátula (produto específico a definir)',porque:'A espátula aplica massa e remove partes soltas com firmeza: um guardião de defesa alta.',ga:{b:'knight',m:'#8a96a3',a:'#3b86e8',bg:['#e8ddc4','#4a3a20'],o:{r:'spatula',rs:1.4,l:'shield',plume:1}}},
+ m04:{attr:'TERRA',race:'Fada',base:'Base: Command Knight (Nv 4 · 1200/1900, fortalece Guerreiros) — Nv 3, 900/1500, fortalece Acabamento',produto:'Categoria: fundo preparador / primer (produto específico a definir)',porque:'O fundo preparador melhora a aderência e uniformiza a superfície: o acabamento rende mais (+300 ATK).',ga:{b:'mage',m:'#4f8ee0',a:'#bfe3ff',h:'#e8f6ff',bg:['#d8f0ff','#0b2350'],o:{wings:1,long:1,r:'flask',i:'#f4f0d8'}}},
+ m05:{attr:'TERRA',race:'Guerreiro',base:'Base: Breaker the Magical Warrior (Nv 4 · 1600/1000, destrói Mágica/Armadilha) — ATK −100',produto:'Categoria: lixa (produto específico a definir)',porque:'A lixa remove irregularidades e camadas soltas antes da pintura: destrói o que está mal fixado no campo do rival.',ga:{b:'knight',m:'#b5793a',a:'#6b4214',bg:['#f3c98a','#4a2806'],o:{r:'sword',l:'sand',ls:1.2}}},
+ m06:{attr:'TERRA',race:'Guerreiro-Fera',base:'Base: Battle Ox (Nv 4 · 1700/1000) — ATK +100, DEF +300',produto:'Categoria: selador (produto específico a definir)',porque:'O selador reduz a absorção de superfícies porosas e prepara a base: um monstro sólido, sem efeito.',ga:{b:'knight',m:'#56708c',a:'#c9a24a',bg:['#cfd9e6','#1d2a3a'],o:{horns:1,r:'can',rs:1.3,i:'#3b86e8'}}},
+ m07:{attr:'ÁGUA',race:'Rocha',base:'Base: Giant Soldier of Stone (Nv 3 · 1300/2000) — Nv 4, ganhou efeito',produto:'Borracha Líquida — marca de impermeabilizantes da Tintomax (linha e produto a confirmar)',porque:'O impermeabilizante forma uma barreira contra a água: resiste à primeira destruição em batalha a cada turno.',ga:{b:'golem',m:'#2aa8a0',a:'#9ff3ff',e:'#e8ffff',bg:['#b8f4ee','#06363a'],o:{drip:1}}},
+ m08:{attr:'ÁGUA',race:'Guerreiro',base:'Base: Big Shield Gardna (Nv 4 · 100/2600) — ATK +700, DEF −400',produto:'Categoria: manta impermeabilizante (produto específico a definir)',porque:'A manta cria uma camada contínua sobre a superfície: armadilhas não a atravessam.',ga:{b:'knight',m:'#2f6f8f',a:'#1fc1b2',bg:['#a8efe6','#06363a'],o:{l:'shield',ls:1.7,r:'spatula',cape:0}}},
+ m09:{attr:'ÁGUA',race:'Rocha',base:'Base: Labyrinth Wall (Nv 5 · 0/3000) — Nv 6, ATK +1800, DEF −400',produto:'Categoria: impermeabilizante elástico (produto específico a definir)',porque:'Impermeabilizantes elásticos acompanham a movimentação da estrutura sem romper: quem ataca perde força.',ga:{b:'golem',m:'#3a8f86',a:'#7fffe0',bg:['#9fe6dc','#04302c'],o:{wide:1}}},
+ m10:{attr:'LUZ',race:'Guerreiro',base:'Base: Vorse Raider (Nv 4 · 1900/1200) — ATK −100, DEF −100',produto:'Categoria: esmalte (produto específico a definir)',porque:'O esmalte forma um acabamento duro e brilhante: um guerreiro forte e direto, sem efeito.',ga:{b:'knight',m:'#d9dee8',a:'#e8343f',bg:['#ffe0ea','#4a0d29'],o:{r:'sword',l:'shield',plume:1}}},
+ m11:{attr:'LUZ',race:'Mago',base:'Base: Gemini Elf (Nv 4 · 1900/900) — ATK −200; ganhou efeito',produto:'Categoria: textura (produto específico a definir)',porque:'A textura deixa relevo e marca a parede: cada golpe que acerta rende uma carta.',ga:{b:'mage',m:'#c45a8a',a:'#ffd24d',h:'#3a1a2a',bg:['#ffd0e4','#4a0d29'],o:{ears:1,long:1,r:'spatula',rs:1.2}}},
+ m12:{attr:'LUZ',race:'Fada',base:'Base: Cannon Soldier (Nv 4 · 1400/1300, dano direto) — Nv 3, 1300/900',produto:'Categoria: verniz (produto específico a definir)',porque:'O verniz protege e realça a madeira: o brilho atinge o rival à distância (300 de dano).',ga:{b:'mage',m:'#b8742a',a:'#ffe08a',h:'#5a2a0a',bg:['#ffe4b0','#4a2806'],o:{wings:1,hood:1,r:'bow',rr:0}}},
+ m13:{attr:'FOGO',race:'Dragão',base:'Base: Red-Eyes Black Dragon (Nv 7 · 2400/2000) — ATK +100',produto:'Categoria: pigmento (produto específico a definir)',porque:'O pigmento é o que dá cor e cobertura à tinta: força bruta, sem efeito.',ga:{b:'dragon',m:'#c22f2a',a:'#ffb347',e:'#ffe27a',bg:['#ffb08a','#3a0806'],o:{breath:1}}},
+ m14:{attr:'VENTO',race:'Dragão',base:'Base: Baby Dragon (Nv 3 · 1200/700) — ATK −100',produto:'Categoria: tinta base para tingimento (sistema tintométrico)',porque:'A tinta base ainda não tem cor final: quando cai, abre caminho para a próxima carta.',ga:{b:'baby',m:'#9fd0ff',a:'#ffd24d',e:'#1b3a5a',bg:['#e8f6ff','#2a4a7a'],o:{rainbow:1}}},
+ m15:{attr:'FOGO',race:'Dragão',base:'Base: Curse of Dragon (Nv 5 · 2000/1500) — ATK +100, DEF +100',produto:'Categoria: esmalte / sistema de cores (produto específico a definir)',porque:'Cores do mesmo sistema se combinam: fica mais forte ao lado de outros Dragões.',ga:{b:'dragon',m:'#2f6fd0',a:'#ffd77a',bg:['#bcd8ff','#0a1e44'],o:{}}},
+ m16:{attr:'TREVAS',race:'Demônio',base:'Base: Witch of the Black Forest (Nv 4 · 1100/1200, efeito ao ir ao Cemitério) — Nv 3, DEF −400',produto:'Patologia: mofo / bolor',porque:'O mofo espalha esporos mesmo depois de removido: ao sair do campo, ainda causa dano.',ga:{b:'ghost',m:'#56743a',a:'#c8ff7a',e:'#d8ff7a',bg:['#4a5a2a','#0d1406']}},
+ m17:{attr:'TREVAS',race:'Zumbi',base:'Base: Armored Zombie (Nv 3 · 1500/0) — ATK −100, DEF +300',produto:'Patologia: ferrugem',porque:'Ferrugem não tratada com fundo anticorrosivo volta a aparecer: retorna para a mão.',ga:{b:'zombie',m:'#7a4a2a',a:'#d9661e',s:'#9aa58a',e:'#ff8a3a',bg:['#7a5a3a','#1a0d06'],o:{rust:1}}},
+ m18:{attr:'TERRA',race:'Inseto',base:'Base: Man-Eater Bug (Nv 2 · 450/600) — ATK +250, DEF +200',produto:'Patologia: eflorescência',porque:'A umidade traz sais para a superfície e mancha e enfraquece a pintura: o rival perde 500 ATK.',ga:{b:'bug',m:'#8aa04a',a:'#f4f8ff',e:'#ff4a4a',bg:['#c9c3a8','#2a2614']}},
+ m19:{attr:'TREVAS',race:'Demônio',base:'Base: Summoned Skull (Nv 6 · 2500/1200) — ATK −400; ganhou efeito',produto:'Patologia: descascamento',porque:'O descascamento cresce quando outros problemas se acumulam: +150 ATK por Patologia no Descarte.',ga:{b:'lord',m:'#6a4a6a',a:'#b6ff5a',e:'#ff4a4a',bg:['#5a3a5a','#120812'],o:{r:'sword'}}},
+ m20:{attr:'ÁGUA',race:'Demônio',base:'Base: Giant Germ (Nv 2 · 1000/100) — ATK −200',produto:'Patologia: bolhas por umidade',porque:'A bolha estoura e revela outro problema escondido: invoca outra Patologia do deck.',ga:{b:'bubble',m:'#7fbfdf',a:'#fff',e:'#123a5a',bg:['#7a8a6a','#141a0c']}},
+ f01:{attr:'TERRA',race:'Guerreiro',base:'Base: Gaia the Dragon Champion (Nv 7 · 2600/2100) — DEF +700',produto:'Sistema: preparação + impermeabilização',porque:'Base bem preparada e protegida da água forma um sistema completo: armadilhas não o afetam.',ga:{b:'titan',m:'#2f7fa0',a:'#ffd77a',bg:['#bfe8ff','#082a3a'],o:{r:'spatula',rs:1.3,l:'shield',ls:1.3,plume:1}}},
+ f02:{attr:'LUZ',race:'Dragão',base:'Base: Blue-Eyes White Dragon (Nv 8 · 3000/2500) — ganhou Perfurante',produto:'Sistema: pigmento + acabamento',porque:'Cor e acabamento juntos dão cobertura total: nada fica por baixo (perfurante).',ga:{b:'dragon',m:'#e9f1ff',a:'#7fd0ff',e:'#2a7fd4',bg:['#d8ecff','#0a2a5a'],o:{breath:1}}},
+ f03:{attr:'TERRA',race:'Mago',base:'Base: Dark Magician (Nv 7 · 2500/2100) — Nv 6, ATK −200, DEF −100',produto:'Sistema: ferramenta + acabamento',porque:'A ferramenta certa com o acabamento certo é trabalho profissional: compra 2 cartas.',ga:{b:'mage',m:'#6a3fb0',a:'#ffd24d',h:'#c9c9d6',bg:['#d8c8ff','#1a0d3a'],o:{hat:1,r:'staff',i:'#e8343f',l:'roller',ls:1.1}}},
+ f04:{attr:'TREVAS',race:'Dragão',base:'Base: Black Skull Dragon (Nv 9 · 3200/2500) — Nv 8, ATK −400, DEF −300',produto:'Patologias combinadas',porque:'Patologias juntas aceleram a deterioração: destrói 1 monstro ao surgir.',ga:{b:'dragon',m:'#3f5a24',a:'#b6ff5a',e:'#ff4a4a',bg:['#4a5a2a','#0b1004'],o:{spores:1,breath:1}}},
+ f05:{attr:'TERRA',race:'Rocha',base:'Base: Millennium Golem (Nv 6 · 2000/2200) — ATK +200, DEF +200',produto:'Sistema: impermeabilizante + ferramenta (reparo)',porque:'Reparar e proteger devolve vida à superfície: recupera 800 PV por turno.',ga:{b:'golem',m:'#6a8a5a',a:'#7dffb5',bg:['#c8f0c0','#14260c'],o:{drip:1}}},
+ r01:{attr:'LUZ',race:'Guerreiro',base:'Base: Black Luster Soldier (Nv 8 · 3000/2500, Ritual) — ATK +200, DEF +500',produto:'Processo: restauração completa (limpar, preparar, pintar)',porque:'Restaurar é recomeçar do zero: destrói todas as Mágicas e Armadilhas do rival.',ga:{b:'titan',m:'#e0b84a',a:'#4fa3ff',bg:['#fff2c8','#3a2a06'],o:{crown:1,r:'sword',l:'shield'}}},
+ s01:{base:'Base: Polymerization',produto:'Sistema de pintura (produtos que trabalham juntos)',porque:'Produtos certos combinados rendem mais do que separados: une dois monstros em um.',ga:{scene:'fusion',a:'#e8343f'}},
+ s02:{base:'Base: Axe of Despair (+1000 ATK) — +500/+800, também DEF',produto:'Etapa: preparação de superfície',porque:'Superfície limpa, lixada e com fundo faz a pintura durar mais: mais força para Preparação e Acabamento.',ga:{scene:'layers',a:'#3b86e8'}},
+ s03:{base:'Base: equipamento original (sem equivalente direto)',produto:'Eurocel — fitas crepe (produto específico a confirmar)',porque:'A fita crepe protege as áreas que não devem receber tinta: o monstro equipado não é destruído em batalha.',ga:{scene:'tape',a:'#e9dcae'}},
+ s04:{base:'Base: Rush Recklessly (+700 ATK no turno) — +1000',produto:'Conceito: rendimento e cobertura',porque:'Boa cobertura resolve com menos demãos: um impulso de 1000 ATK no turno.',ga:{scene:'stroke',a:'#ffd24d'}},
+ s05:{base:'Base: Pot of Greed (compre 2)',produto:'Conceito: planejamento de compra',porque:'Orçamento bem planejado evita falta de material no meio da obra: compre 2 cartas.',ga:{scene:'pot',a:'#3fcf8e'}},
+ s06:{base:'Base: Mystical Space Typhoon — só do oponente',produto:'Etapa: remoção de tinta velha / raspagem',porque:'Antes de repintar, tira-se o que está solto: destrói 1 Mágica ou Armadilha.',ga:{scene:'scrape',a:'#c98a3a'}},
+ s07:{base:'Base: Monster Reborn — só Nv 4 ou menor do seu Descarte',produto:'Etapa: retoque',porque:'Um retoque bem feito recupera o que parecia perdido: traz um monstro de volta.',ga:{scene:'drop',a:'#ea5f95'}},
+ s08:{base:'Base: Fissure (destrói o de menor ATK) — você escolhe, ATK até 1500',produto:'Etapa: demão final',porque:'A última demão cobre o que está fraco: destrói um monstro de até 1500 ATK.',ga:{scene:'final',a:'#e8343f'}},
+ s09:{base:'Base: Mountain (+200 a Dragões e outros)',produto:'Conceito: tintometria (cor sob medida)',porque:'O sistema tintométrico faz a cor exata: Acabamento e Dragões +200 ATK.',ga:{scene:'palette',a:'#ffd24d'}},
+ s10:{base:'Base: Black Luster Ritual',produto:'Processo: restauração',porque:'Restaurar exige abrir mão do que está velho: oferendas que somem Nível 8.',ga:{scene:'circle',a:'#9fd0ff'}},
+ s11:{base:'Base: Yami (+200 a Demônios e Magos) — aqui Patologias',produto:'Condição: ambiente úmido e pouco ventilado',porque:'Umidade e pouca ventilação favorecem mofo e bolhas: Patologias +200 ATK.',ga:{scene:'moist',a:'#7fae3e'}},
+ t01:{base:'Base: Negate Attack',produto:'Condição: chuva / superfície molhada',porque:'Não se pinta com chuva nem sobre superfície molhada: o ataque para e a Batalha acaba.',ga:{scene:'rain',a:'#9fd8ff'}},
+ t02:{base:'Base: Trap Hole (ATK 1000 ou mais) — aqui 1500 ou mais',produto:'Problema: falta de aderência',porque:'Sem preparação a tinta não adere e descola: o monstro recém-invocado cai.',ga:{scene:'crack',a:'#e0c8a8'}},
+ t03:{base:'Base: Mirror Force — só o atacante',produto:'Conceito: assistência técnica',porque:'Quem domina a técnica identifica o erro e responde na hora: destrói o atacante.',ga:{scene:'tools',a:'#ffd24d'}},
+ t04:{base:'Base: Magic Jammer — sem custo',produto:'Problema: superfície mal preparada',porque:'Sobre base comprometida nenhum produto funciona: anula a Mágica.',ga:{scene:'broken',a:'#ff2a5f'}},
+ t05:{base:'Base: Waboku',produto:'Categoria: selante (produto específico a definir)',porque:'O selante veda frestas: nesta batalha, nem dano nem destruição.',ga:{scene:'dome',a:'#9fe6ff'}},
+ t06:{base:'Base: Shadow Spell (−700 ATK) — −800, sem prender o monstro',produto:'Patologia: infiltração',porque:'A infiltração enfraquece a estrutura aos poucos: o atacante perde 800 ATK.',ga:{scene:'seep',a:'#7fd0ff'}},
+};
+for(const k in META){const m=META[k];if(m.attr)m.attr={'ÁGUA':'AGUA'}[m.attr]||m.attr;Object.assign(CARDS[k],m)}
+
+const X=(o)=>Object.entries(o).flatMap(([id,n])=>Array(n).fill(id));
+const DECKS={
+ fortaleza:{name:'Fortaleza',desc:'Preparação + Impermeabilização. Defesa sólida, fusão no Guardião de Superfície.',cover:'f01',
+  main:X({m01:3,m02:2,m03:3,m04:2,m05:3,m06:1,m21:2,m07:3,m08:2,m09:2,s01:2,s02:2,s03:2,s05:1,s06:2,s07:1,t01:2,t03:2,t05:2,t02:1}),extra:X({f01:2,f05:2,f03:1})},
+ cromatico:{name:'Cromático',desc:'Acabamento + Dragões. Agressivo, com ritual do Titã e a fusão Cobertura Total.',cover:'f02',
+  main:X({m10:3,m11:2,m12:3,m13:2,m14:3,m15:2,m02:2,m01:2,m04:2,s01:2,s02:2,s04:2,s05:1,s08:2,s09:1,s10:1,r01:1,t01:2,t02:2,t06:2,t04:1}),extra:X({f02:2,f03:2})},
+ deterioracao:{name:'Deterioração',desc:'Patologias. Voltam do Descarte, enfraquecem o rival e viram Quimera.',cover:'f04',
+  main:X({m16:3,m17:3,m18:3,m19:2,m20:3,m07:2,m08:2,m03:2,s01:2,s07:1,s11:2,s06:2,s05:1,s10:1,r01:1,s03:1,t01:2,t03:2,t05:1,t06:2,t04:1,t02:1}),extra:X({f04:2,f01:1})}};
+const D=id=>CARDS[id];
+
+/* ======================= ART ======================= */
+const GL={
+ layers:'<path d="M50 16 L78 28 L50 40 L22 28Z"/><path d="M22 37 L50 49 L78 37" fill="none" stroke-width="5"/><path d="M22 46 L50 58 L78 46" fill="none" stroke-width="5"/>',
+ drop:'<path d="M50 8 C60 24 70 33 70 45 A20 20 0 0 1 30 45 C30 33 40 24 50 8Z"/><path d="M39 46 A11 11 0 0 0 50 56" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="4"/>',
+ brush:'<g transform="rotate(30 50 35)"><rect x="45" y="2" width="10" height="30" rx="4"/><rect x="41" y="31" width="18" height="6" rx="2"/><path d="M40 38 H60 L64 62 Q50 68 36 62Z"/></g>',
+ roller:'<rect x="20" y="12" width="50" height="17" rx="8"/><path d="M70 20 H80 V36 H50 V46" fill="none" stroke-width="5" stroke-linejoin="round"/><rect x="45" y="45" width="10" height="18" rx="3"/>',
+ dragon:'<path d="M16 56 Q24 24 50 18 Q46 28 54 31 Q64 12 86 14 Q72 25 75 38 Q66 34 60 41 Q62 54 46 60 Q38 48 16 56Z"/><circle cx="60" cy="27" r="2.6" fill="#000"/>',
+ spore:'<circle cx="50" cy="36" r="13"/><g stroke-width="4" stroke-linecap="round"><path d="M50 12V20M50 52V60M26 36H34M66 36H74M33 19L38 24M62 48L67 53M67 19L62 24M38 48L33 53"/></g><circle cx="45" cy="32" r="3" fill="#000" opacity=".35"/><circle cx="55" cy="40" r="2.5" fill="#000" opacity=".35"/>',
+ star:'<path d="M50 6 L57 27 L78 20 L66 38 L84 50 L62 50 L58 66 L50 54 L42 66 L38 50 L16 50 L34 38 L22 20 L43 27Z"/>',
+ trap:'<path d="M50 9 L85 62 H15Z" fill="none" stroke-width="6" stroke-linejoin="round"/><rect x="47" y="27" width="6" height="19" rx="2"/><circle cx="50" cy="53" r="3.6"/>',
+ fusion:'<circle cx="40" cy="36" r="19" fill="none" stroke-width="5"/><circle cx="60" cy="36" r="19" fill="none" stroke-width="5"/><path d="M50 20 A19 19 0 0 1 50 52 A19 19 0 0 1 50 20Z"/>',
+ ritual:'<circle cx="50" cy="36" r="27" fill="none" stroke-width="3"/><path d="M50 12 L71 48 H29Z M50 60 L29 24 H71Z" fill="none" stroke-width="3.5" stroke-linejoin="round"/><circle cx="50" cy="36" r="6"/>'};
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>((h=Math.imul(h^h>>>15,2246822507)^Math.imul(h^h>>>13,3266489909),(h>>>0)/4294967296))}
+function palette(d){if(d.type==='spell')return['#2bb07a','#062b1c'];if(d.type==='trap')return['#c63c7e','#33081f'];return FAM[d.fam].c}
+function glyph(d){if(d.type==='spell')return d.sub==='fusion'?'fusion':d.sub==='ritual'?'ritual':'star';if(d.type==='trap')return'trap';return FAM[d.fam].g}
+const ARTC={};
+function art(d){if(ARTC[d.id])return ARTC[d.id];if(d.art)return ARTC[d.id]=d.art;if(d.ga)return ARTC[d.id]=artFrom(d);const r=hash(d.id);const[c1,c2]=palette(d);let dots='';for(let i=0;i<14;i++)dots+=`<circle cx="${(r()*100).toFixed(1)}" cy="${(r()*70).toFixed(1)}" r="${(1+r()*9).toFixed(1)}" fill="#fff" opacity="${(.04+r()*.16).toFixed(2)}"/>`;
+ let swirl='';for(let i=0;i<3;i++){const y=10+r()*50;swirl+=`<path d="M-5 ${y.toFixed(0)} Q30 ${(y-20+r()*40).toFixed(0)} 55 ${y.toFixed(0)} T105 ${(y+r()*20-10).toFixed(0)}" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="${(3+r()*8).toFixed(0)}"/>`}
+ const ring=d.type==='fusion'?'<circle cx="50" cy="36" r="31" fill="none" stroke="#c9a8ff" stroke-width="1.5" stroke-dasharray="3 3"/>':d.type==='ritual'?'<circle cx="50" cy="36" r="31" fill="none" stroke="#9fd0ff" stroke-width="1.5"/>':'';
+ const sc=.55+(d.lv||4)*.04;
+ const s=`<svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="g${d.id}" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs><rect width="100" height="70" fill="url(#g${d.id})"/>${swirl}${dots}${ring}<g fill="#fff" stroke="#fff" opacity=".93" transform="translate(50 36) scale(${sc.toFixed(2)}) translate(-50 -36)" style="filter:drop-shadow(0 2px 3px #0008)">${GL[glyph(d)]}</g></svg>`;
+ return ARTC[d.id]=s}
+function isEffect(d){return d.type!=='monster'||Object.keys(d.eff||{}).length>0}
+function frameBg(d){if(d.type==='monster'&&!isEffect(d))return'linear-gradient(160deg,#e2c46a,#8a6a1e)';if(d.type==='spell')return'linear-gradient(160deg,#1e8f63,#0c3a29)';if(d.type==='trap')return'linear-gradient(160deg,#a1305f,#3e0c24)';if(d.type==='fusion')return'linear-gradient(160deg,#7b52c9,#2b1752)';if(d.type==='ritual')return'linear-gradient(160deg,#2d72c4,#0e2850)';return'linear-gradient(160deg,#b9822e,#4a2f0b)'}
+
+/* ======================= ENGINE ======================= */
+class GameOver extends Error{}
+let G=null,UID=0;
+const opp=p=>1-p;
+const PL=i=>G.players[i];
+function mk(id,owner){return{uid:++UID,id,owner,faceUp:false,pos:'atk',sTurn:-1,attacked:false,posChanged:false,atkPerm:0,defPerm:0,atkTemp:0,equipTo:null,protUsed:false,setTurn:-1}}
+const isMon=x=>['monster','fusion','ritual'].includes(D(x.id).type);
+const onField=x=>{const p=PL(x.owner);return p.mz.includes(x)||p.sz.includes(x)};
+const freeMZ=p=>PL(p).mz.indexOf(null);
+const freeSZ=p=>PL(p).sz.indexOf(null);
+const shielded=m=>!!(G&&G.sanit&&G.sanit[m.owner]>=G.turn&&m.faceUp);
+const trapImmune=m=>!!(D(m.id).eff.trapImmune&&m.faceUp);
+function log(msg){G.log.push({msg,p:G.active,t:G.turn});if(G.log.length>300)G.log.shift()}
+function stat(m,w){const d=D(m.id);let v=d[w]+(w==='atk'?m.atkPerm+m.atkTemp:m.defPerm);const own=PL(m.owner);
+ for(const q of [0,1])for(const s of PL(q).sz)if(s&&s.faceUp&&s.equipTo===m.uid&&D(s.id).eff.equip)v+=D(s.id).eff.equip(m,w);
+ for(const s of own.sz)if(s&&s.faceUp&&D(s.id).sub==='cont')v+=D(s.id).eff.aura(m,w);
+ for(const o of own.mz)if(o&&o!==m&&o.faceUp&&D(o.id).eff.auraOther)v+=D(o.id).eff.auraOther(m,w);
+ if(w==='atk'&&d.eff.selfAtk)v+=d.eff.selfAtk(m);
+ return Math.max(0,v)}
+function monVal(m){return stat(m,'atk')+stat(m,'def')*.4+(D(m.id).lv||0)*60}
+function aiValST(s){return s.faceUp?(D(s.id).sub==='equip'?600:D(s.id).sub==='cont'?500:300):700}
+function hasEquipFlag(m,f){for(const q of [0,1])for(const s of PL(q).sz)if(s&&s.faceUp&&s.equipTo===m.uid&&D(s.id).eff[f])return true;return false}
+function lose(p,why){G.over=true;G.winner=opp(p);G.why=why;throw new GameOver()}
+
+function rngOf(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function newGame(d0,d1,mode,seed,names){
+ UID=0;const rng=rngOf(seed==null?(Math.random()*2147483647|0):seed);const mkP=(name,deck,isAI,i)=>({name,lp:8000,deck:shuffle(deck.main.map(id=>mk(id,i)),rng),extra:deck.extra.map(id=>mk(id,i)),hand:[],grave:[],mz:[null,null,null,null,null],sz:[null,null,null,null,null],isAI,deckName:deck.name});
+ const n0=names?names[0]:mode==='hot'?'Jogador 1':mode==='auto'?'IA Azul':'Você',n1=names?names[1]:mode==='hot'?'Jogador 2':'Rival (IA)';
+ G={mode,rng,me:0,seq:0,sanit:[-1,-1],turn:0,active:rng()<.5?0:1,phase:'draw',normalSummoned:false,battleEnded:false,log:[],over:false,busy:false,fx:{},
+  players:[mkP(n0,d0,mode==='auto',0),mkP(n1,d1,mode==='ai'||mode==='auto',1)]};
+ G.active=opp(G.active);
+}
+const viewer=()=>G.mode==='hot'?G.active:G.mode==='net'?G.me:0;
+
+async function drawCards(p,n){for(let i=0;i<n;i++){const pl=PL(p);if(!pl.deck.length){log(`${pl.name} não tem cartas para comprar.`);lose(p,'Deck vazio')}pl.hand.push(pl.deck.pop());AU.sfx('draw');render();await wait(140)}}
+function damage(p,n){if(n<=0)return;const pl=PL(p);pl.lp=Math.max(0,pl.lp-n);floatTxt(p,'-'+n,'dmg');AU.sfx('damage');log(`${pl.name} perdeu ${n} PV.`);shakeBoard();updateIntensity();render();if(pl.lp<=0)lose(p,'Pontos de Vida zerados')}
+function heal(p,n){PL(p).lp+=n;floatTxt(p,'+'+n,'heal');AU.sfx('heal');log(`${PL(p).name} ganhou ${n} PV.`);updateIntensity();render()}
+function updateIntensity(){if(!G)return;const m=Math.min(PL(0).lp,PL(1).lp);AU.intensity=m<=2000?2:m<=4500?1:0}
+function detach(x){const pl=PL(x.owner);for(const k of ['hand','grave','deck','extra']){const i=pl[k].indexOf(x);if(i>=0)pl[k].splice(i,1)}let i=pl.mz.indexOf(x);if(i>=0)pl.mz[i]=null;i=pl.sz.indexOf(x);if(i>=0)pl.sz[i]=null}
+function reset(x){Object.assign(x,{faceUp:false,pos:'atk',atkPerm:0,defPerm:0,atkTemp:0,equipTo:null,protUsed:false,attacked:false,posChanged:false})}
+async function leaveField(x){const wasMon=PL(x.owner).mz.includes(x);detach(x);if(wasMon)for(const q of [0,1])for(const s of PL(q).sz)if(s&&s.equipTo===x.uid)await toGrave(s);return wasMon}
+async function toGrave(x){const wasMon=await leaveField(x);reset(x);PL(x.owner).grave.push(x);if(wasMon&&D(x.id).eff.onLeave)await D(x.id).eff.onLeave(x.owner,x)}
+async function destroyCard(x){if(!onField(x))return;log(`${D(x.id).name} foi destruído.`);AU.sfx('destroy');fxOn(x.uid,'fx-destroy');await wait(420);await toGrave(x);render()}
+async function battleDestroy(x){const d=D(x.id);
+ if(d.eff.battleProtOnce&&!x.protUsed&&x.faceUp){x.protUsed=true;log(`${d.name} resistiu à destruição.`);fxOn(x.uid,'fx-flash');return false}
+ if(hasEquipFlag(x,'battleImmune')){log(`${d.name} está protegido e não foi destruído.`);fxOn(x.uid,'fx-flash');return false}
+ log(`${d.name} foi destruído em batalha.`);AU.sfx('destroy');fxOn(x.uid,'fx-destroy');await wait(420);
+ if(d.eff.returnOnBattle){await leaveField(x);reset(x);PL(x.owner).hand.push(x);log(`${d.name} voltou para a mão.`)}else await toGrave(x);
+ render();if(d.eff.onBattleDestroyed)await d.eff.onBattleDestroyed(x.owner,x);return true}
+
+function tributesNeeded(d){return d.lv<=4?0:d.lv<=6?1:2}
+function canNormalSummon(p,c){const d=D(c.id);if(d.type!=='monster'||G.active!==p||!['main1','main2'].includes(G.phase)||G.normalSummoned)return false;const n=tributesNeeded(d);const cnt=PL(p).mz.filter(Boolean).length;return n?cnt>=n:freeMZ(p)>=0}
+async function normalSummon(p,c,set){const d=D(c.id),pl=PL(p);const n=tributesNeeded(d);G.normalSummoned=true;
+ for(let i=0;i<n;i++){const t=await choose(p,pl.mz.filter(Boolean),`Ofereça ${n-i} monstro(s) para Invocar ${d.name}`,m=>-monVal(m));log(`${D(t.id).name} foi oferecido.`);await toGrave(t)}
+ detach(c);const z=freeMZ(p);pl.mz[z]=c;c.sTurn=G.turn;c.attacked=false;c.posChanged=false;
+ if(set){c.faceUp=false;c.pos='def';log(`${pl.name} baixou um monstro em Defesa.`);AU.sfx('set');G.fx[c.uid]='fx-summon';render();await wait(350);return}
+ c.faceUp=true;c.pos='atk';log(`${pl.name} invocou ${d.name}${n?' por Oferenda':''}.`);await afterSummon(p,c)}
+async function specialSummon(p,c,pos){const pl=PL(p);const z=freeMZ(p);if(z<0)return;detach(c);reset(c);pl.mz[z]=c;c.faceUp=true;c.pos=pos||'atk';c.sTurn=G.turn;log(`${pl.name} fez Invocação-Especial de ${D(c.id).name}.`);await afterSummon(p,c)}
+async function afterSummon(p,c){G.fx[c.uid]='fx-summon';AU.sfx('summon');render();await wait(520);
+ const r=await responseWindow({type:'summon',by:p,monster:c});if(r&&r.destroyed)return;if(!onField(c))return;
+ if(c.faceUp&&D(c.id).eff.onSummon){await wait(200);await D(c.id).eff.onSummon(p,c);render()}}
+async function flipSummon(p,c){c.faceUp=true;c.pos='atk';c.posChanged=true;AU.sfx('flip');log(`${PL(p).name} virou ${D(c.id).name} para Ataque.`);await afterSummon(p,c)}
+function changePos(c){c.pos=c.pos==='atk'?'def':'atk';c.posChanged=true;AU.sfx('flip');log(`${D(c.id).name} mudou para ${c.pos==='atk'?'Ataque':'Defesa'}.`);render()}
+
+function canActivate(p,c){const d=D(c.id);if(d.type!=='spell'||G.active!==p||!['main1','main2'].includes(G.phase))return false;if(freeSZ(p)<0)return false;
+ if(d.sub==='equip')return PL(p).mz.some(m=>m&&m.faceUp);if(d.sub==='cont')return!PL(p).sz.some(s=>s&&s.faceUp&&s.id===c.id);return d.eff.can?d.eff.can(p):true}
+async function activateSpell(p,c){const d=D(c.id),pl=PL(p);detach(c);const z=freeSZ(p);pl.sz[z]=c;c.faceUp=true;c.sTurn=G.turn;
+ log(`${pl.name} ativou ${d.name}.`);AU.sfx('spell');overlay('ov-spell',d.name);G.fx[c.uid]='fx-summon';render();await wait(500);
+ const r=await responseWindow({type:'spell',by:p,card:c});if(r&&r.negate){log(`${d.name} foi anulada.`);await destroyCard(c);return}
+ if(d.sub==='equip'){const t=await choose(p,pl.mz.filter(m=>m&&m.faceUp),`Equipar ${d.name} em:`,m=>stat(m,'atk')*(m.pos==='atk'?1:.3)+(d.eff.battleImmune?monVal(m):0));c.equipTo=t.uid;fxOn(t.uid,'fx-flash');log(`${d.name} equipada em ${D(t.id).name}.`);render();return}
+ if(d.sub==='cont'){render();return}
+ await d.eff.act(p,c);if(onField(c)){await wait(200);await toGrave(c)}render()}
+async function setTrap(p,c){const pl=PL(p);detach(c);const z=freeSZ(p);pl.sz[z]=c;c.faceUp=false;c.setTurn=G.turn;AU.sfx('set');log(`${pl.name} baixou uma carta.`);G.fx[c.uid]='fx-summon';render();await wait(300)}
+
+async function responseWindow(ev){const r=opp(ev.by),pl=PL(r);
+ const opts=pl.sz.filter(s=>s&&!s.faceUp&&D(s.id).type==='trap'&&s.setTurn<G.turn&&D(s.id).eff.trigger===ev.type&&D(s.id).eff.can(ev,r));
+ if(!opts.length)return null;let pick;
+ if(pl.isAI)pick=aiTrap(r,opts,ev);else if(G.mode==='net'){const i=await netInput(r,async()=>{const o=await UI.pick(trapPrompt(r,ev),opts,true,r,'Não ativar');return o?opts.indexOf(o):-1});pick=typeof i==='number'&&i>=0&&i<opts.length?opts[i]:null}else pick=await UI.pick(trapPrompt(r,ev),opts,true,r,'Não ativar');
+ if(!pick)return null;
+ pick.faceUp=true;AU.sfx('trap');overlay('ov-trap',D(pick.id).name);log(`${pl.name} ativou a armadilha ${D(pick.id).name}!`);G.fx[pick.uid]='fx-flash';render();await wait(700);
+ const res=await D(pick.id).eff.act(ev,r,pick);if(onField(pick))await toGrave(pick);render();return res}
+function trapPrompt(r,ev){const who=G.mode==='hot'?PL(r).name+', ':'';if(ev.type==='attack')return`${who}${D(ev.attacker.id).name} vai atacar ${ev.target?D(ev.target.id).name:'você diretamente'}. Ativar armadilha?`;if(ev.type==='summon')return`${who}o oponente invocou ${D(ev.monster.id).name}. Ativar armadilha?`;return`${who}o oponente ativou ${D(ev.card.id).name}. Ativar armadilha?`}
+
+function canAttack(p,m){return G.active===p&&G.phase==='battle'&&G.turn>1&&!G.battleEnded&&m&&m.faceUp&&m.pos==='atk'&&!m.attacked&&PL(p).mz.includes(m)}
+async function declareAttack(p,a,t){const o=opp(p);a.attacked=true;
+ log(`${D(a.id).name} ataca ${t?(t.faceUp?D(t.id).name:'um monstro baixado'):'diretamente'}!`);AU.sfx('attack');await lunge(a.uid,t?t.uid:null,o);
+ const r=await responseWindow({type:'attack',by:p,attacker:a,target:t});
+ if(r&&r.endBattle){G.battleEnded=true;log('A Fase de Batalha foi encerrada.')}
+ if(r&&r.negate){render();return}
+ if(!onField(a))return;if(t&&!onField(t)){render();return}
+ const noDmg=r&&r.noDamage,noDes=r&&r.noDestroy;const A=stat(a,'atk');AU.sfx('hit');
+ if(!t){damage(o,A);if(D(a.id).eff.onBattleDamage)await D(a.id).eff.onBattleDamage(p,a);return}
+ if(!t.faceUp){t.faceUp=true;AU.sfx('flip');log(`${D(t.id).name} foi revelado.`);render();await wait(400)}
+ const td=D(t.id);
+ if(t.pos==='atk'){const Tv=stat(t,'atk');
+  if(A>Tv){if(!noDmg){damage(o,A-Tv);if(D(a.id).eff.onBattleDamage)await D(a.id).eff.onBattleDamage(p,a)}if(!noDes)await battleDestroy(t)}
+  else if(A<Tv){damage(p,Tv-A);await battleDestroy(a)}
+  else if(A>0){await battleDestroy(t);if(onField(a))await battleDestroy(a)}}
+ else{const Dv=stat(t,'def');
+  if(A>Dv){if(D(a.id).eff.piercing&&!noDmg){damage(o,A-Dv);if(D(a.id).eff.onBattleDamage)await D(a.id).eff.onBattleDamage(p,a)}if(!noDes)await battleDestroy(t)}
+  else if(A<Dv)damage(p,Dv-A)}
+ if(td.eff.onDefended&&onField(a)&&t.faceUp&&!shielded(a)){td.eff.onDefended(a);log(`${D(a.id).name} perdeu 500 ATK.`)}
+ render()}
+
+function matchMats(mats,pool){const used=new Set();const pick=[];const rec=i=>{if(i===mats.length)return true;for(const c of pool){if(used.has(c)||D(c.id).fam!==mats[i])continue;used.add(c);pick.push(c);if(rec(i+1))return true;used.delete(c);pick.pop()}return false};return rec(0)?pick:null}
+function fusionPool(p){const pl=PL(p);return[...pl.hand.filter(c=>D(c.id).type==='monster'),...pl.mz.filter(Boolean).filter(m=>D(m.id).type==='monster')]}
+function fusionOptions(p){const pool=fusionPool(p),seen=new Set(),out=[];const pl=PL(p);const hasFieldMon=pl.mz.some(Boolean);if(freeMZ(p)<0&&!hasFieldMon)return out;
+ for(const f of PL(p).extra){if(seen.has(f.id))continue;seen.add(f.id);if(matchMats(D(f.id).mats,pool))out.push(f)}return out}
+async function doFusion(p){const pl=PL(p);const opts=fusionOptions(p);if(!opts.length)return;
+ const f=await choose(p,opts,'Escolha o monstro de Fusão',x=>stat(x,'atk')+(D(x.id).eff.onSummon?400:0));const mats=D(f.id).mats;const chosen=[];
+ for(let i=0;i<mats.length;i++){const pool=fusionPool(p).filter(c=>!chosen.includes(c));const cand=pool.filter(c=>D(c.id).fam===mats[i]&&matchMats(mats.slice(i+1),pool.filter(x=>x!==c)));
+  const c=await choose(p,cand,`Material ${i+1}: 1 monstro de ${FAM[mats[i]].n}`,m=>-(D(m.id).atk)+(pl.hand.includes(m)?200:0));chosen.push(c)}
+ for(const c of chosen)await toGrave(c);
+ if(freeMZ(p)<0){log('Sem espaço para a Fusão.');return}
+ AU.sfx('fusion');overlay('ov-fusion','FUSÃO!');await wait(1000);discover(f.id);
+ detach(f);const z=freeMZ(p);pl.mz[z]=f;f.faceUp=true;f.pos='atk';f.sTurn=G.turn;log(`${pl.name} invocou por Fusão ${D(f.id).name}!`);await afterSummon(p,f)}
+function ritualPool(p,except){const pl=PL(p);return[...pl.hand.filter(c=>c!==except&&isMon(c)&&D(c.id).type!=='fusion'),...pl.mz.filter(Boolean)]}
+function ritualPossible(p){const pl=PL(p);const rm=pl.hand.find(c=>D(c.id).type==='ritual');if(!rm)return false;const sum=ritualPool(p,rm).reduce((a,c)=>a+D(c.id).lv,0);return sum>=D(rm.id).lv&&(freeMZ(p)>=0||pl.mz.some(Boolean))}
+async function doRitual(p){const pl=PL(p);const rm=pl.hand.find(c=>D(c.id).type==='ritual');const need=D(rm.id).lv;let sum=0;const chosen=[];
+ while(sum<need){const pool=ritualPool(p,rm).filter(c=>!chosen.includes(c));const c=await choose(p,pool,`Oferenda: Níveis ${sum}/${need}. Escolha mais um.`,m=>-monVal(m)+D(m.id).lv*40);chosen.push(c);sum+=D(c.id).lv}
+ for(const c of chosen)await toGrave(c);if(freeMZ(p)<0)return;
+ AU.sfx('ritual');overlay('ov-ritual','RITUAL');await wait(1400);
+ detach(rm);const z=freeMZ(p);pl.mz[z]=rm;rm.faceUp=true;rm.pos='atk';rm.sTurn=G.turn;log(`${pl.name} invocou por Ritual ${D(rm.id).name}!`);await afterSummon(p,rm)}
+
+/* ======================= TURN LOOP ======================= */
+let phaseResolve=null;
+const nextPhase=()=>new Promise(r=>phaseResolve=r);
+async function gameLoop(){try{
+ for(let i=0;i<5;i++){for(const q of [0,1])PL(q).hand.push(PL(q).deck.pop());AU.sfx('draw');render();await wait(110)}
+ while(true){
+  G.turn++;G.active=opp(G.active);G.normalSummoned=false;G.battleEnded=false;const p=G.active,pl=PL(p);
+  for(const q of [0,1])for(const m of PL(q).mz)if(m){m.protUsed=false;if(q===p){m.attacked=false;m.posChanged=false}}
+  if(G.mode==='hot')await UI.pass(pl.name);
+  G.phase='draw';render();banner(G.mode==='ai'?(p===0?'Seu turno':'Turno do Rival'):G.mode==='net'?(p===G.me?'Seu turno':'Turno do oponente'):`Turno: ${pl.name}`);AU.sfx('turn');await wait(800);
+  if(G.turn>1)await drawCards(p,1);
+  G.phase='standby';render();await wait(250);
+  for(const m of pl.mz)if(m&&m.faceUp&&D(m.id).eff.onStandby)await D(m.id).eff.onStandby(p,m);
+  G.phase='main1';AU.sfx('phase');render();
+  if(pl.isAI){await aiMain(p,true);if(G.turn>1){G.phase='battle';AU.sfx('phase');render();await wait(400);await aiBattle(p)}G.phase='main2';render();await aiMain(p,false)}
+  else if(G.mode==='net')await netTurn(p);
+  else{let n=await nextPhase();if(n==='battle'){G.phase='battle';AU.sfx('phase');render();n=await nextPhase()}if(n==='main2'){G.phase='main2';AU.sfx('phase');render();await nextPhase()}}
+  G.phase='end';render();
+  for(const q of [0,1])for(const m of PL(q).mz)if(m)m.atkTemp=0;
+  while(pl.hand.length>7){const c=await choose(p,pl.hand,'Limite de 7 cartas: descarte 1',x=>-(D(x.id).atk||800));detach(c);reset(c);pl.grave.push(c);log(`${pl.name} descartou ${D(c.id).name}.`)}
+  render();await wait(300);
+  if(G.turn>=80){G.over=true;const a=PL(0).lp,b=PL(1).lp;G.winner=a===b?-1:a>b?0:1;G.why='Limite de 80 turnos';throw new GameOver()}
+ }}catch(e){if(e instanceof GameOver)endGame();else{console.error(e);throw e}}}
+async function runAction(fn){if(G.busy||G.over)return;G.busy=true;render();try{await fn()}catch(e){if(e instanceof GameOver){G.busy=false;endGame();return}console.error(e)}G.busy=false;render()}
+
+/* ======================= AI ======================= */
+const maxOppAtk=p=>Math.max(0,...PL(opp(p)).mz.filter(m=>m&&m.faceUp&&m.pos==='atk').map(m=>stat(m,'atk')));
+function aiBestSummon(p){const pl=PL(p);const field=pl.mz.filter(Boolean).sort((a,b)=>monVal(a)-monVal(b));let best=null,bs=-1e9;
+ for(const c of pl.hand){if(!canNormalSummon(p,c))continue;const d=D(c.id);const n=tributesNeeded(d);const cost=field.slice(0,n).reduce((a,m)=>a+monVal(m),0);const v=d.atk+d.def*.3+(d.eff.onSummon?400:0)-cost+(c.id==='m21'?pl.mz.filter(m=>m&&m.atkPerm<0).length*600:0);if(n&&v<600)continue;if(v>bs){bs=v;best=c}}
+ if(!best)return null;const d=D(best.id);const set=d.atk<maxOppAtk(p)&&!d.eff.onSummon||(d.atk<1200&&d.def>d.atk+300&&!d.eff.onSummon);return{c:best,set}}
+function aiAction(p,first){const pl=PL(p),o=PL(opp(p));const sp=id=>pl.hand.find(c=>c.id===id&&canActivate(p,c));let c;
+ if(c=sp('s05'))return()=>activateSpell(p,c);
+ if(c=sp('s10'))return()=>activateSpell(p,c);
+ if(c=sp('s01'))return()=>activateSpell(p,c);
+ if((c=sp('s06'))&&o.sz.some(s=>s&&!s.faceUp))return()=>activateSpell(p,c);
+ if(c=sp('s08'))return()=>activateSpell(p,c);
+ if((c=sp('s07'))&&pl.mz.filter(Boolean).length<3)return()=>activateSpell(p,c);
+ if(!G.normalSummoned){const s=aiBestSummon(p);if(s)return()=>normalSummon(p,s.c,s.set)}
+ if((c=sp('s09'))&&[...pl.hand,...pl.mz.filter(Boolean)].some(m=>['ACA','DRA'].includes(D(m.id).fam)))return()=>activateSpell(p,c);
+ if((c=sp('s11'))&&[...pl.hand,...pl.mz.filter(Boolean)].some(m=>D(m.id).fam==='PAT'))return()=>activateSpell(p,c);
+ if(pl.mz.some(m=>m&&m.faceUp)){if(c=sp('s02'))return()=>activateSpell(p,c);if(c=sp('s03'))return()=>activateSpell(p,c)}
+ if(first&&G.turn>1&&(c=sp('s04'))){const best=pl.mz.filter(m=>m&&m.faceUp&&m.pos==='atk').sort((a,b)=>stat(b,'atk')-stat(a,'atk'))[0];const oppM=o.mz.filter(Boolean);
+  if(best&&(oppM.length===0&&stat(best,'atk')+1000>=o.lp||oppM.some(m=>m.faceUp&&m.pos==='atk'&&stat(m,'atk')>=stat(best,'atk')&&stat(m,'atk')<stat(best,'atk')+1000)))return()=>activateSpell(p,c)}
+ const fl=pl.mz.find(m=>m&&!m.faceUp&&m.sTurn<G.turn&&D(m.id).atk>=maxOppAtk(p)&&first);if(fl)return()=>flipSummon(p,fl);
+ if(first)for(const m of pl.mz)if(m&&m.faceUp&&m.pos==='def'&&!m.posChanged&&m.sTurn<G.turn&&stat(m,'atk')>maxOppAtk(p)&&stat(m,'atk')>=1200)return()=>changePos(m);
+ if(!first)for(const m of pl.mz)if(m&&m.faceUp&&m.pos==='atk'&&!m.posChanged&&!m.attacked&&m.sTurn<G.turn&&stat(m,'atk')<maxOppAtk(p)&&stat(m,'def')>stat(m,'atk'))return()=>changePos(m);
+ const tr=pl.hand.find(x=>D(x.id).type==='trap');if(tr&&freeSZ(p)>=0&&pl.sz.filter(Boolean).length<4)return()=>setTrap(p,tr);
+ return null}
+async function aiMain(p,first){for(let g=0;g<25&&!G.over;g++){await wait(380);const a=aiAction(p,first);if(!a)break;await a();render()}}
+async function aiBattle(p){const skip=new Set();for(let g=0;g<12&&!G.battleEnded&&!G.over;g++){
+ const at=PL(p).mz.filter(m=>m&&canAttack(p,m)&&!skip.has(m)).sort((a,b)=>stat(b,'atk')-stat(a,'atk'));if(!at.length)break;const a=at[0],A=stat(a,'atk');
+ const ts=PL(opp(p)).mz.filter(Boolean);if(!ts.length){await wait(300);await declareAttack(p,a,null);continue}
+ let best=null,bs=-1;for(const t of ts){let ok=false,v=0;if(!t.faceUp){ok=A>=1600;v=400}else if(t.pos==='atk'){const Tv=stat(t,'atk');if(A>Tv){ok=true;v=Tv+A-Tv}}else{const Dv=stat(t,'def');if(A>Dv){ok=true;v=Dv}}if(ok&&v>bs){bs=v;best=t}}
+ if(best){await wait(300);await declareAttack(p,best?a:a,best)}else skip.add(a)}}
+function aiTrap(r,opts,ev){const has=id=>opts.find(o=>o.id===id);
+ if(ev.type==='spell')return has('t04')||null;
+ if(ev.type==='summon')return has('t02')||null;
+ const A=stat(ev.attacker,'atk'),t=ev.target;const lethal=!t&&A>=PL(r).lp;
+ let loss=false,dmg=0;if(!t)dmg=A;else if(!t.faceUp)loss=A>D(t.id).def;else if(t.pos==='atk'){loss=A>stat(t,'atk');dmg=Math.max(0,A-stat(t,'atk'))}else loss=A>stat(t,'def');
+ if(!loss&&dmg<800&&!lethal)return null;
+ if(has('t03')&&(A>=1400||lethal))return has('t03');
+ if(has('t06')&&t&&t.faceUp){const A2=A-800;const ok=t.pos==='atk'?A2<=stat(t,'atk'):A2<=stat(t,'def');if(ok)return has('t06')}
+ if(has('t01'))return has('t01');if(has('t05'))return has('t05');if(has('t06')&&!t&&A>=1200)return has('t06');if(has('t03'))return has('t03');return null}
+async function choose(p,opts,prompt,score=()=>0,cancel=false){if(!opts.length)return null;if(PL(p).isAI){let b=opts[0],bs=-1e9;for(const o of opts){const s=score(o);if(s>bs){bs=s;b=o}}return b}if(G.mode==='net'){const i=await netInput(p,async()=>{const o=await UI.pick(prompt,opts,cancel,p);return o?opts.indexOf(o):-1});return typeof i==='number'&&i>=0&&i<opts.length?opts[i]:null}return UI.pick(prompt,opts,cancel,p)}
+
+/* ======================= DISCOVERY / STATS ======================= */
+let DISC=store.get('disc',[]);
+function discover(id){if(G&&G.mode==='auto'&&!AUTOTEST)return;if(!DISC.includes(id)){DISC.push(id);store.set('disc',DISC);if(G&&!PL(G.active).isAI)setTimeout(()=>toast('Nova receita no Livro de Combinações!'),1400)}}
+let REC=store.get('rec',{w:0,l:0});
+
+/* ======================= RENDER: CARDS ======================= */
+function cardHTML(x,{hidden=false,cls='',stats=true}={}){const d=D(x.id||x);if(hidden)return`<div class="card back ${cls}" data-uid="${x.uid||''}"><b>TX</b></div>`;
+ const inst=x.uid?x:null;let tx;const fd=d.fam?FAMDEF[d.fam]:null;
+ if(isMon({id:d.id})){const on=inst&&onFieldSafe(inst);const a=on?stat(inst,'atk'):d.atk,df=on?stat(inst,'def'):d.def;tx=`<div class="tx"><span>[${esc(d.race||fd[1])}]</span>${stats?`<div class="st"><span class="${a>d.atk?'up':a<d.atk?'dn':''}">${a}</span><span class="${df>d.def?'up':df<d.def?'dn':''}">${df}</span></div>`:''}</div><div class="lv">${'★'.repeat(d.lv)}</div>`}
+ else tx=`<div class="tx"><span>[${d.type==='spell'?'MÁGICA':'ARMADILHA'}]</span><span>${d.sub&&d.sub!=='normal'?SN[d.sub]:''}</span></div>`;
+ const fx=inst&&G&&G.fx[inst.uid]?' '+G.fx[inst.uid]:'';
+ return`<div class="card r-${d.rar} ${cls}${fx}" data-uid="${inst?inst.uid:''}" data-id="${d.id}" style="background:${frameBg(d)}"><div class="nm">${esc(d.name)}</div><div class="art">${art(d)}</div>${tx}</div>`}
+function onFieldSafe(x){return G&&G.players&&G.players[x.owner]&&onField(x)}
+function fullCard(d,inst){const r=RAR[d.rar];const mon=isMon({id:d.id});
+ const fd=d.fam?FAMDEF[d.fam]:null;const attr=mon?(d.attr||fd[0]):d.type==='spell'?'MAG':'ARM';const race=d.race||(fd?fd[1]:'');
+ const sub={monster:d.eff&&(d.eff.onSummon||d.eff.auraOther||d.eff.selfAtk||d.eff.piercing||d.eff.battleProtOnce||d.eff.trapImmune||d.eff.onLeave||d.eff.returnOnBattle||d.eff.onBattleDestroyed||d.eff.onBattleDamage||d.eff.onDefended)?'Efeito':'Normal',fusion:'Fusão / Efeito',ritual:'Ritual / Efeito'}[d.type];
+ const type=mon?`${race} / ${sub}`:`Carta ${TN[d.type]}${d.sub&&d.sub!=='normal'?' · '+SN[d.sub]:''}`;
+ const orbC=mon?ATTR[attr]:d.type==='spell'?'#1e8f63':'#a1305f';const orbT=mon?ATTRN[attr]:d.type==='spell'?'MÁG':'ARM';
+ let stats='';if(mon){const a=inst&&onFieldSafe(inst)?stat(inst,'atk'):d.atk,df=inst&&onFieldSafe(inst)?stat(inst,'def'):d.def;stats=`<div class="fs"><span>ATK/${a}</span><span>DEF/${df}</span></div>`}
+ let recipe='';if(d.type==='fusion')recipe=DISC.includes(d.id)?`<br><b>Receita:</b> ${d.mats.map(m=>FAM[m].n).join(' + ')} (+ Combinação Perfeita)`:'<br><b>Receita:</b> ??? (descubra jogando)';
+ const kb=d.produto?`<div class="kb"><b>Produto:</b> ${esc(d.produto)}<br><b>Por que esse efeito:</b> ${esc(d.porque)}</div>`:'';
+ const stars=d.lv?Array.from({length:d.lv},()=>'<i>★</i>').join(''):'';
+ return`<div class="full" style="background:${frameBg(d)}"><div class="fn"><span>${esc(d.name)}</span><span class="orb" style="background:${orbC}">${orbT}</span></div><div class="fl">${stars||'&nbsp;'}</div><div class="fa">${art(d)}</div><div class="fx"><b>[${esc(type)}]</b><br>${esc(d.text)}${recipe}<i>${esc(d.flavor)}</i>${stats}</div><div class="base"><span class="gem" style="background:${r.c};float:left">${r.n}</span>${d.base?esc(d.base):'&nbsp;'}</div>${kb}</div>`}
+
+/* ======================= RENDER: BOARD ======================= */
+function render(){if(!G||!$('#board'))return;const v=viewer(),me=PL(v),op=PL(opp(v));const human=!PL(G.active).isAI&&G.mode!=='auto';const myTurn=G.active===v&&human&&(G.mode!=='net'||!!G.actRes);
+ const zone=(pl,arr,isMe,kind)=>`<div class="row">${arr.map((x,i)=>{if(!x)return`<div class="slot"></div>`;const hid=!x.faceUp&&!isMe;const def=kind==='m'&&x.pos==='def';let cls='';
+  if(isMe&&myTurn&&kind==='m'&&canAttack(v,x)&&!G.busy)cls='can';
+  return`<div class="slot ${def?'def':''} ${cls}" data-uid="${x.uid}">${cardHTML(x,{hidden:!x.faceUp&&(hid||kind==='s'||kind==='m'),cls:(x.attacked&&G.active===x.owner&&G.phase==='battle')?'done':''}).replace('class="card back','class="card back'+(isMe&&!x.faceUp?' mine':''))}</div>`}).join('')}</div>`;
+ const bar=(pl,isMe)=>{const i=G.players.indexOf(pl);return`<div class="pbar" id="pb${i}"><span class="who">${esc(pl.name)}</span>${G.sanit[i]>=G.turn?`<span class="sanchip">Sanitizado ${Math.max(1,Math.ceil((G.sanit[i]-G.turn+1)/2))}r</span>`:''}<div class="lp ${isMe?'me':''}"><i style="width:${Math.min(100,pl.lp/80)}%"></i><b>${pl.lp}</b></div><div class="piles"><button class="pile" data-pile="deck" data-p="${i}">Deck<b>${pl.deck.length}</b></button><button class="pile" data-pile="grave" data-p="${i}">Desc.<b>${pl.grave.length}</b></button><button class="pile" data-pile="extra" data-p="${i}">Fus.<b>${pl.extra.length}</b></button></div></div>`};
+ const PH=[['draw','C'],['standby','P'],['main1','P1'],['battle','B'],['main2','P2'],['end','F']];
+ const last=G.log.length?G.log[G.log.length-1].msg:'';
+ let ctr='';if(myTurn&&!G.busy){if(G.phase==='main1')ctr=(G.turn>1?`<button class="btn pri" data-ph="battle">⚔ Batalha</button>`:'')+`<button class="btn" data-ph="end">Encerrar turno</button>`;else if(G.phase==='battle')ctr=`<button class="btn" data-ph="main2">Principal 2</button><button class="btn" data-ph="end">Encerrar turno</button>`;else if(G.phase==='main2')ctr=`<button class="btn pri" data-ph="end">Encerrar turno</button>`}
+ if(!ctr)ctr=`<span class="mut" style="flex:1;text-align:center;font:600 14px 'Barlow Condensed'">${G.over?'Fim de jogo':G.mode==='net'&&G.waitRemote?'Oponente decidindo…':myTurn||G.active===viewer()?'Resolvendo…':'Aguarde o oponente…'}</span>`;
+ $('#board').innerHTML=bar(op,false)+`<div class="ohand">${op.hand.map(()=>'<i></i>').join('')}</div>`+zone(op,op.sz,false,'s')+zone(op,op.mz,false,'m')+
+  `<div class="mid"><div class="phases">${PH.map(([k,l])=>`<span class="${G.phase===k?'on':''}">${l}</span>`).join('')}</div><div class="lastlog" id="ll">T${G.turn} · ${esc(last)}</div></div>`+
+  zone(me,me.mz,true,'m')+zone(me,me.sz,true,'s')+bar(me,true)+
+  `<div class="hand">${me.hand.map(c=>{const ok=myTurn&&!G.busy&&(canNormalSummon(v,c)||canActivate(v,c)||(D(c.id).type==='trap'&&freeSZ(v)>=0&&['main1','main2'].includes(G.phase)));return cardHTML(c,{cls:ok?'can':''})}).join('')}</div>`+
+  `<div class="ctrls"><button class="btn ic" id="bmenu" aria-label="Menu">☰</button>${ctr}</div>`;
+ // show own face-down cards to owner
+ for(const el of document.querySelectorAll('.card.back.mine')){const x=findUid(+el.dataset.uid);if(x){el.outerHTML=cardHTML(x,{cls:'mine-fd'}).replace('class="card','style="filter:brightness(.62) saturate(.6)" class="card')}}
+ G.fx={}}
+function findUid(u){for(const p of G.players)for(const k of ['hand','grave','deck','extra','mz','sz'])for(const x of p[k])if(x&&x.uid===u)return x;return null}
+function fxOn(uid,cls){const e=document.querySelector(`.card[data-uid="${uid}"]`);if(e){e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls)}}
+function floatTxt(p,t,c){if(AUTOTEST)return;const b=document.getElementById('pb'+p);const r=b?b.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0};const e=document.createElement('div');e.className='float '+c;e.textContent=t;e.style.left=(r.left+r.width/2)+'px';e.style.top=(r.top-6)+'px';document.body.append(e);setTimeout(()=>e.remove(),1200)}
+function shakeBoard(){const b=$('#board');if(!b||AUTOTEST)return;b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake')}
+function banner(t){if(AUTOTEST)return;const b=$('#board');if(!b)return;const e=document.createElement('div');e.className='turnban';e.textContent=t;b.append(e);setTimeout(()=>e.remove(),1200)}
+function overlay(cls,t){if(AUTOTEST)return;const e=document.createElement('div');e.className='overlay '+cls;e.innerHTML=`<span>${esc(t)}</span>`;document.body.append(e);setTimeout(()=>e.remove(),1700)}
+async function lunge(uid,tuid,o){if(AUTOTEST||SPEED===0)return;const a=document.querySelector(`.card[data-uid="${uid}"]`);const tg=tuid?document.querySelector(`.card[data-uid="${tuid}"]`):document.getElementById('pb'+o);if(!a||!tg||!a.animate)return;
+ const r1=a.getBoundingClientRect(),r2=tg.getBoundingClientRect();const dx=(r2.left+r2.width/2)-(r1.left+r1.width/2),dy=(r2.top+r2.height/2)-(r1.top+r1.height/2);
+ a.style.zIndex=20;a.parentElement.style.zIndex=20;const base=getComputedStyle(a).transform;const b=base==='none'?'':base+' ';
+ await a.animate([{transform:b+'translate(0,0)'},{transform:`${b}translate(${dx*.15}px,${dy*.15}px) scale(1.08)`,offset:.3},{transform:`translate(${dx*.85}px,${dy*.85}px) scale(1.15)`,offset:.75},{transform:b+'translate(0,0)'}],{duration:520*SPEED,easing:'cubic-bezier(.5,0,.3,1)'}).finished.catch(()=>{});}
+
+/* ======================= UI ======================= */
+function toast(t){const e=document.createElement('div');e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;background:#241a05;border:1px solid var(--gold);color:var(--gold);padding:8px 14px;border-radius:10px;font:600 15px "Barlow Condensed"';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)}
+function modal(html,onclick){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${html}</div>`;document.body.append(m);m.addEventListener('click',e=>onclick(e,m));return m}
+const UI={
+ pick(prompt,opts,cancel,p,cancelLabel='Cancelar'){return new Promise(res=>{const v=G?viewer():0;
+  const body=opts.map((o,i)=>{const hid=o.uid&&onFieldSafe(o)&&!o.faceUp&&o.owner!==p;const where=o.uid&&onFieldSafe(o)?(o.owner===p?'seu campo':'campo rival'):o.uid&&PL(o.owner).hand.includes(o)?'mão':'';return`<button class="opt" data-i="${i}">${cardHTML(o,{hidden:hid})}<span>${hid?'Carta baixada':esc(D(o.id).name)}${where?'<br>'+where:''}</span></button>`}).join('');
+  const m=modal(`<h4>${esc(prompt)}</h4><div class="picks">${body}</div>${cancel?`<div class="acts"><button class="btn" data-x>${esc(cancelLabel)}</button></div>`:''}`,(e,mm)=>{const b=e.target.closest('[data-i]');if(b){AU.sfx('click');mm.remove();res(opts[+b.dataset.i])}else if(e.target.closest('[data-x]')){AU.sfx('click');mm.remove();res(null)}})})},
+ pass(name){return new Promise(res=>{const m=modal(`<div style="text-align:center;padding:30px 0"><h4 style="font:900 26px Cinzel">Vez de ${esc(name)}</h4><p class="mut">Passe o aparelho. Toque para revelar sua mão.</p><button class="btn pri" data-go>Estou pronto</button></div>`,(e,mm)=>{if(e.target.closest('[data-go]')){mm.remove();res()}});m.style.background='#05060af5'})},
+ detail(x,acts=[]){const d=D(x.id||x);const m=modal(`<div class="big">${fullCard(d,x.uid?x:null)}<div class="info"><p>${extraInfo(x)}</p><div class="acts">${acts.map((a,i)=>`<button class="btn ${a.pri?'pri':''}" data-a="${i}">${esc(a.l)}</button>`).join('')}<button class="btn" data-x>Fechar</button></div></div></div>`,(e,mm)=>{const b=e.target.closest('[data-a]');if(b){AU.sfx('click');mm.remove();acts[+b.dataset.a].f()}else if(e.target.closest('[data-x]')||e.target===mm){mm.remove()}})}};
+function extraInfo(x){if(!x.uid||!G)return'';const d=D(x.id);const bits=[];if(onFieldSafe(x)&&isMon(x)){bits.push(x.pos==='atk'?'Em posição de Ataque.':'Em posição de Defesa.');if(x.attacked)bits.push('Já atacou neste turno.')}
+ if(onFieldSafe(x)&&d.type==='trap'&&!x.faceUp)bits.push(x.setTurn<G.turn?'Pronta: será oferecida quando a condição ocorrer.':'Baixada neste turno: só pode ser ativada a partir do próximo turno.');
+ if(d.type==='monster'&&tributesNeeded(d))bits.push(`Exige ${tributesNeeded(d)} oferenda(s) para Invocação-Normal.`);return bits.join(' ')}
+function cardTap(uid){if(!G)return;const x=findUid(uid);if(!x)return;const v=viewer();const mine=x.owner===v;const human=!PL(G.active).isAI&&G.mode!=='auto';const myTurn=human&&G.active===v&&!G.busy&&!G.over&&(G.mode!=='net'||!!G.actRes);const d=D(x.id);const acts=[];
+ if(!mine&&onField(x)&&!x.faceUp){toast('Carta baixada do oponente');return}
+ if(myTurn&&mine){const inHand=PL(v).hand.includes(x);
+  if(inHand){if(canNormalSummon(v,x)){const n=tributesNeeded(d);acts.push({l:n?`Invocar (oferecer ${n})`:'Invocar em Ataque',pri:true,f:()=>doAct({a:'summon',u:x.uid},()=>normalSummon(v,x,false))});acts.push({l:'Baixar em Defesa',f:()=>doAct({a:'set',u:x.uid},()=>normalSummon(v,x,true))})}
+   if(canActivate(v,x))acts.push({l:'Ativar',pri:true,f:()=>doAct({a:'spell',u:x.uid},()=>activateSpell(v,x))});
+   if(d.type==='trap'&&freeSZ(v)>=0&&['main1','main2'].includes(G.phase))acts.push({l:'Baixar armadilha',pri:true,f:()=>doAct({a:'trap',u:x.uid},()=>setTrap(v,x))});
+   if(d.type==='ritual')acts.push({l:'Use "Rito da Renovação" para invocar',f:()=>{}})}
+  else if(PL(v).mz.includes(x)){if(canAttack(v,x))acts.push({l:'⚔ Atacar',pri:true,f:()=>attackFlow(v,x)});
+   if(['main1','main2'].includes(G.phase)&&x.sTurn<G.turn&&!x.posChanged){if(!x.faceUp)acts.push({l:'Virar para Ataque',f:()=>doAct({a:'flip',u:x.uid},()=>flipSummon(v,x))});else acts.push({l:x.pos==='atk'?'Mudar para Defesa':'Mudar para Ataque',f:()=>doAct({a:'pos',u:x.uid},async()=>changePos(x))})}}}
+ UI.detail(x,acts)}
+async function attackFlow(v,a){const ts=PL(opp(v)).mz.filter(Boolean);let t=null;if(ts.length){t=await UI.pick(`Alvo de ${D(a.id).name} (ATK ${stat(a,'atk')})`,ts,true,v);if(!t)return}doAct({a:'attack',u:a.uid,t:t?t.uid:0},()=>declareAttack(v,a,t))}
+function pileView(p,k){const pl=PL(p);if(k==='deck'){toast(`${pl.deck.length} cartas no deck`);return}const v=viewer();if(k==='extra'&&p!==v){toast(`${pl.extra.length} cartas no Deck de Fusão`);return}const arr=pl[k];
+ modal(`<h4>${k==='grave'?'Descarte':'Deck de Fusão'} — ${esc(pl.name)}</h4><div class="picks">${arr.length?arr.map(c=>`<button class="opt" data-u="${c.uid}">${cardHTML(c)}</button>`).join(''):'<p class="mut">Vazio.</p>'}</div><div class="acts"><button class="btn" data-x>Fechar</button></div>`,(e,m)=>{const b=e.target.closest('[data-u]');if(b){const x=findUid(+b.dataset.u);m.remove();UI.detail(x)}else if(e.target.closest('[data-x]')||e.target===m)m.remove()})}
+function gameMenu(){const m=modal(`<h4>Partida</h4><div class="acts"><button class="btn" data-k="log">Histórico de ações</button><button class="btn" data-k="snd">Áudio</button><button class="btn" data-k="rules">Regras rápidas</button><button class="btn" data-k="give" style="color:#ff8a8a">Desistir</button><button class="btn" data-x>Voltar ao jogo</button></div>`,(e,mm)=>{const k=e.target.closest('[data-k]');if(e.target.closest('[data-x]')||e.target===mm){mm.remove();return}if(!k)return;mm.remove();const v=k.dataset.k;
+ if(v==='log')showLog();if(v==='snd')soundPanel();if(v==='rules')modal(`<div class="rules">${RULES}</div><div class="acts"><button class="btn" data-x>Fechar</button></div>`,(e2,m2)=>{if(e2.target.closest('[data-x]'))m2.remove()});
+ if(v==='give'){if(G.over)return;if(G.mode==='net'){NET.gave=true;netPresence();G.over=true;G.winner=opp(G.me);G.why='Desistência';endGame();return}G.over=true;G.winner=G.mode==='hot'?opp(G.active):1;G.why='Desistência';endGame()}})}
+function showLog(){modal(`<h4>Histórico</h4><div class="loglist">${G.log.slice().reverse().map(l=>`<div class="t${l.p}">T${l.t} · ${esc(l.msg)}</div>`).join('')}</div><div class="acts"><button class="btn" data-x>Fechar</button></div>`,(e,m)=>{if(e.target.closest('[data-x]')||e.target===m)m.remove()})}
+function soundPanel(){const m=modal(`<h4>Áudio</h4><div class="slider"><label for="vm">Música</label><input id="vm" type="range" min="0" max="1" step=".05" value="${AU.musV}"></div><div class="slider"><label for="vs">Efeitos</label><input id="vs" type="range" min="0" max="1" step=".05" value="${AU.sfxV}"></div><p class="mut" style="font-size:13px">Toda a trilha e os efeitos são sintetizados ao vivo pelo navegador. No iPhone, desligue o modo silencioso para ouvir.</p><div class="acts"><button class="btn" data-t>Testar efeitos</button><button class="btn" data-x>Fechar</button></div>`,(e,mm)=>{if(e.target.closest('[data-x]')||e.target===mm)mm.remove();if(e.target.closest('[data-t]')){AU.init();['summon','attack','hit','trap','spell'].forEach((s,i)=>setTimeout(()=>AU.sfx(s),i*450))}});
+ m.querySelector('#vm').oninput=e=>{AU.musV=+e.target.value;AU.setVol()};m.querySelector('#vs').oninput=e=>{AU.sfxV=+e.target.value;AU.setVol();AU.sfx('click')}}
+function endGame(){if(G.ended)return;G.ended=true;render();const w=G.winner;const v=viewer();let title,win;
+ if(w===-1){title='Empate';win=null}else if(G.mode==='net'){win=w===G.me;title=win?'Vitória!':'Derrota'}else if(G.mode==='ai'){win=w===0;title=win?'Vitória!':'Derrota';if(win)REC.w++;else REC.l++;store.set('rec',REC)}else{title=`${PL(w).name} venceu!`;win=true}
+ AU.sfx(win===false?'lose':'win');AU.intensity=0;
+ if(AUTOTEST){window.__results=window.__results||[];window.__results.push({w,why:G.why,turn:G.turn,decks:[PL(0).deckName,PL(1).deckName],fus:G.log.filter(l=>l.msg.includes('por Fusão')).length,rit:G.log.filter(l=>l.msg.includes('por Ritual')).length,trap:G.log.filter(l=>l.msg.includes('armadilha')).length,eq:G.log.filter(l=>l.msg.includes('equipada')).length});setTimeout(()=>autoNext(),0);return}
+ setTimeout(()=>{modal(`<div style="text-align:center;padding:16px 0"><div class="logo" style="font-size:44px">${esc(title)}</div><p class="mut">${esc(G.why||'')} · Turno ${G.turn}</p><div class="acts"><button class="btn pri" data-a>Jogar de novo</button><button class="btn" data-m>Menu</button></div></div>`,(e,m)=>{if(e.target.closest('[data-a]')){m.remove();if(LASTM.mode==='net'){netLeave();screenPvP()}else startMatch(LASTM.d0,LASTM.d1,LASTM.mode)}if(e.target.closest('[data-m]')){m.remove();netLeave();screenMenu()}})},900)}
+
+/* ======================= SCREENS ======================= */
+const app=$('#app');
+let LASTM=null;
+function startMatch(d0,d1,mode){LASTM={d0,d1,mode};SPEED=AUTOTEST?0:(store.get('fast',false)?.55:1);newGame(d0,d1,mode);app.innerHTML=`<div class="scr"><div id="board"></div></div>`;AU.music('battle');updateIntensity();render();gameLoop()}
+function screenSplash(){app.innerHTML=`<div class="scr"><div class="splash"><div class="drip">${Array.from({length:14},(_,i)=>`<i style="left:${(i*7.3+3)%100}%;height:${30+(i*37)%60}%;background:linear-gradient(${['#e8343f','#f2c14e','#4fa3ff','#3fcf8e','#a67cff'][i%5]},transparent);animation-delay:-${(i*.9)%7}s;animation-duration:${6+i%5}s"></i>`).join('')}</div><div class="logo">TINTOMAX<small>TRADING CARD GAME</small></div><span class="tag">Protótipo Alpha · cartas provisórias</span><button class="btn pri" id="go" style="min-width:240px;min-height:56px;font-size:20px">Tocar para entrar</button><p class="mut" style="font-size:13px">Com trilha e efeitos sonoros — aumente o volume.</p></div></div>`;
+ $('#go').onclick=()=>{AU.init();AU.sfx('summon');AU.music('menu');screenMenu()}}
+function screenMenu(){AU.music('menu');G=null;app.innerHTML=`<div class="scr"><div class="splash"><div class="logo">TINTOMAX<small>TRADING CARD GAME</small></div><div class="rec">Vitórias ${REC.w} · Derrotas ${REC.l}</div><div class="menu">
+ <button class="btn pri" data-s="play">⚔ Duelar contra a IA</button><button class="btn gold" data-s="pvp">PvP online · cada um no seu celular</button><button class="btn" data-s="hot">2 jogadores (mesmo aparelho)</button><button class="btn" data-s="demo">Assistir IA × IA</button><button class="btn" data-s="col">Coleção</button><button class="btn" data-s="book">Livro de Combinações</button><button class="btn" data-s="build">Montar meu deck</button><button class="btn" data-s="rules">Regras</button><button class="btn" data-s="snd">Áudio e velocidade</button></div></div></div>`;
+ app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{AU.sfx('click');const s=b.dataset.s;if(s==='play')screenDecks('ai');if(s==='hot')screenDecks('hot');if(s==='pvp')screenPvP();if(s==='demo'){const k=Object.keys(DECKS);const a=k[Math.random()*3|0];let c=k[Math.random()*3|0];if(c===a)c=k[(k.indexOf(a)+1)%3];startMatch(DECKS[a],DECKS[c],'auto')}if(s==='col')screenCollection();if(s==='book')screenBook();if(s==='build')screenBuilder();if(s==='rules')screenRules();if(s==='snd')settings()})}
+function settings(){soundPanel();const sh=document.querySelector('.modal .sheet');const d=document.createElement('div');d.className='slider';d.innerHTML=`<label>Velocidade</label><button class="chip ${store.get('fast',false)?'':'on'}" data-sp="0">Normal</button><button class="chip ${store.get('fast',false)?'on':''}" data-sp="1">Rápida</button>`;sh.insertBefore(d,sh.querySelector('p'));d.onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;store.set('fast',b.dataset.sp==='1');d.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))}}
+function hdr(t){return`<div class="hdr"><button class="btn sm" data-back>←</button><h2>${t}</h2></div>`}
+function bindBack(){app.querySelector('[data-back]').onclick=()=>{AU.sfx('click');screenMenu()}}
+function allDecks(){const o={...DECKS};const my=store.get('mydeck',null);if(my&&my.main&&my.main.length===40)o.meu={name:'Meu Deck',desc:'O deck que você montou.',cover:my.main[0],main:my.main,extra:['f01','f02','f03','f04','f05']};return o}
+function screenDecks(mode){const ds=allDecks();let sel=null;
+ const draw=()=>{app.innerHTML=`<div class="scr">${hdr(mode==='hot'?(sel?'Deck do Jogador 2':'Deck do Jogador 1'):'Escolha seu deck')}<div class="scroll"><div class="decks">${Object.entries(ds).map(([k,d])=>`<button class="deck" data-k="${k}">${cardHTML(d.cover,{stats:false})}<div><h5>${esc(d.name)}</h5><p>${esc(d.desc)}</p></div></button>`).join('')}</div>${mode==='ai'?'<p class="mut" style="font-size:13px;margin-top:14px">O rival recebe um deck diferente, sorteado.</p>':''}</div></div>`;bindBack();
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{AU.sfx('click');const d=ds[b.dataset.k];if(mode==='ai'){const others=Object.keys(DECKS).filter(k=>DECKS[k]!==d);startMatch(d,DECKS[others[Math.random()*others.length|0]],'ai')}else if(!sel){sel=d;draw()}else startMatch(sel,d,'hot')})};draw()}
+function screenCollection(){let f={t:'all',fam:'all',r:'all'};const draw=()=>{const list=Object.values(CARDS).filter(d=>(f.t==='all'||d.type===f.t)&&(f.fam==='all'||d.fam===f.fam)&&(f.r==='all'||d.rar===f.r));
+ const ch=(k,v,l)=>`<button class="chip ${f[k]===v?'on':''}" data-f="${k}" data-v="${v}">${l}</button>`;
+ app.innerHTML=`<div class="scr">${hdr('Coleção · '+Object.keys(CARDS).length+' cartas')}<div class="scroll"><div class="filters">${ch('t','all','Todas')}${Object.entries(TN).map(([k,v])=>ch('t',k,v)).join('')}</div><div class="filters">${ch('fam','all','Todas famílias')}${Object.entries(FAM).map(([k,v])=>ch('fam',k,v.n)).join('')}</div><div class="filters">${ch('r','all','Todas raridades')}${Object.entries(RAR).map(([k,v])=>ch('r',k,v.n)).join('')}</div><div class="grid">${list.map(d=>cardHTML(d.id)).join('')||'<p class="mut">Nenhuma carta.</p>'}</div></div></div>`;bindBack();
+ app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{AU.sfx('click');f[b.dataset.f]=b.dataset.v;draw()});app.querySelectorAll('.grid .card').forEach(c=>c.onclick=()=>UI.detail(D(c.dataset.id)))};draw()}
+function screenBook(){const fs=Object.values(CARDS).filter(d=>d.type==='fusion'||d.type==='ritual');
+ app.innerHTML=`<div class="scr">${hdr('Livro de Combinações')}<div class="scroll"><p class="mut">As receitas se revelam quando você as realiza em partida. ${DISC.length}/${fs.length} descobertas.</p>${fs.map(d=>{const k=DISC.includes(d.id);const rec=d.type==='ritual'?'Rito da Renovação + oferendas de Nível 8':d.mats.map(m=>FAM[m].n).join(' + ');return`<div class="recipe">${k?cardHTML(d.id):'<div class="card back" style="--cw:56px"><b>?</b></div>'}<div class="tx">${k?esc(d.name):'???'}<br><span class="mut">${k?esc(rec):d.type==='ritual'?'Ritual desconhecido':'Dica: combine '+FAM[d.mats[0]].n+' com outra família'}</span></div></div>`}).join('')}</div></div>`;bindBack();
+ app.querySelectorAll('.recipe .card[data-id]').forEach(c=>c.onclick=()=>UI.detail(D(c.dataset.id)))}
+function screenBuilder(){const my=store.get('mydeck',{main:DECKS.fortaleza.main.slice()});let deck=my.main.slice();const pool=Object.values(CARDS).filter(d=>d.type!=='fusion');
+ const draw=()=>{const cnt=id=>deck.filter(x=>x===id).length;const n=deck.length;const mon=deck.filter(id=>['monster','ritual'].includes(D(id).type)).length,sp=deck.filter(id=>D(id).type==='spell').length,tr=deck.filter(id=>D(id).type==='trap').length;
+  const fams={};deck.forEach(id=>{const f=D(id).fam;if(f)fams[f]=(fams[f]||0)+1});const syn=Object.entries(fams).filter(([,v])=>v>=4).map(([k])=>FAM[k].n);
+  const fus=Object.values(CARDS).filter(d=>d.type==='fusion'&&d.mats.every((m,i,a)=>(fams[m]||0)>=a.filter(x=>x===m).length)).map(d=>d.name);
+  const warn=[];if(deck.includes('r01')&&!deck.includes('s10'))warn.push('Titã sem "Rito da Renovação"');if(deck.includes('s10')&&!deck.includes('r01'))warn.push('Rito sem o Titã');if(deck.includes('s01')&&!fus.length)warn.push('Combinação Perfeita sem receitas possíveis');
+  const sc=app.querySelector('.scroll');const y=sc?sc.scrollTop:0;
+  app.innerHTML=`<div class="scr">${hdr('Montar deck')}<div class="sum"><span class="${n===40?'ok':'bad'}">${n}/40 cartas</span><span>Monstros ${mon}</span><span>Mágicas ${sp}</span><span>Armadilhas ${tr}</span><div class="bar3"><i style="flex:${mon};background:#efa83c"></i><i style="flex:${sp};background:#2bb07a"></i><i style="flex:${tr};background:#c63c7e"></i><i style="flex:${Math.max(0,40-n)};background:#ffffff14"></i></div><span>Sinergias: ${syn.join(', ')||'—'}</span><span>Fusões possíveis: ${fus.map(esc).join(', ')||'—'}</span>${warn.length?`<span class="bad">⚠ ${warn.map(esc).join(' · ')}</span>`:''}<span style="flex-basis:100%;display:flex;gap:6px"><button class="btn sm gold" data-save ${n===40?'':'disabled'}>Salvar deck</button><button class="btn sm" data-clear>Limpar</button><button class="btn sm" data-auto>Completar com comuns</button></span></div><div class="scroll"><div class="bl">${pool.map(d=>`<div class="it">${cardHTML(d.id,{stats:false})}<div class="nm2">${esc(d.name)}<small>${TN[d.type]}${d.fam?' · '+FAM[d.fam].n:''} · ${RAR[d.rar].n}${d.lv?' · ★'+d.lv:''}${d.limit===1?' · limite 1':''}</small></div><div class="cnt"><button data-m="${d.id}">−</button><b>${cnt(d.id)}</b><button data-p="${d.id}">+</button></div></div>`).join('')}</div></div></div>`;
+  app.querySelector('.scroll').scrollTop=y;bindBack();
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const id=b.dataset.p;const lim=D(id).limit||3;if(cnt(id)>=lim||deck.length>=40){AU.sfx('error');return}AU.sfx('click');deck.push(id);draw()});
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const i=deck.indexOf(b.dataset.m);if(i<0)return;AU.sfx('click');deck.splice(i,1);draw()});
+  app.querySelectorAll('.it .card').forEach(c=>c.onclick=()=>UI.detail(D(c.dataset.id)));
+  app.querySelector('[data-save]').onclick=()=>{store.set('mydeck',{main:deck});AU.sfx('summon');toast('Deck salvo! Ele aparece na escolha de decks.')};
+  app.querySelector('[data-clear]').onclick=()=>{deck=[];draw()};
+  app.querySelector('[data-auto]').onclick=()=>{const com=pool.filter(d=>d.rar==='comum');let g=0;while(deck.length<40&&g++<500){const d=com[Math.random()*com.length|0];if(cnt(d.id)<(d.limit||3))deck.push(d.id)}draw()}};draw()}
+const RULES=`<h3>Objetivo</h3><p>Reduza os Pontos de Vida (PV) do oponente de 8.000 a zero. Também vence se o oponente precisar comprar e o deck dele estiver vazio, ou se ele desistir. No turno 80, vence quem tiver mais PV (empate se iguais).</p>
+<h3>Preparação</h3><ul><li>Deck principal de 40 cartas (máx. 3 cópias; algumas têm limite 1). Deck de Fusão separado.</li><li>Cada jogador começa com 5 cartas. Quem começa é sorteado e não compra no primeiro turno nem pode atacar.</li></ul>
+<h3>Campo</h3><ul><li>5 zonas de Monstro e 5 zonas de Mágica/Armadilha por jogador, além de Deck, Descarte e Deck de Fusão.</li></ul>
+<h3>Fases do turno</h3><ul><li><b>Compra (C)</b>: compre 1 carta.</li><li><b>Preparação (P)</b>: efeitos “na Fase de Preparação” resolvem.</li><li><b>Principal 1 (P1)</b>: invocar, baixar, ativar mágicas, mudar posição.</li><li><b>Batalha (B)</b>: cada monstro em Ataque pode atacar uma vez.</li><li><b>Principal 2 (P2)</b>: como a Principal 1.</li><li><b>Final (F)</b>: bônus “até o fim do turno” acabam; mão acima de 7 descarta.</li></ul>
+<h3>Invocações</h3><ul><li>1 Invocação-Normal por turno: em Ataque (face para cima) ou baixada em Defesa (face para baixo).</li><li>Nível 1–4: sem custo. Nível 5–6: ofereça 1 monstro seu. Nível 7+: ofereça 2.</li><li>Monstro baixado pode ser virado para Ataque a partir do turno seguinte. Cada monstro muda de posição 1 vez por turno, não no turno em que entrou.</li><li>Invocações-Especiais (por efeito, Fusão ou Ritual) não contam no limite.</li></ul>
+<h3>Combate</h3><ul><li>Ataque × Ataque: o menor é destruído e seu dono perde a diferença. Empate: ambos destruídos.</li><li>Ataque × Defesa: se ATK maior, o defensor é destruído sem dano (salvo Perfurante). Se ATK menor, o atacante perde a diferença.</li><li>Sem monstros no lado rival: ataque direto.</li><li>Monstro baixado atacado é revelado antes do cálculo.</li></ul>
+<h3>Mágicas e Armadilhas</h3><ul><li>Mágicas são ativadas da mão na sua Fase Principal. Normais resolvem e vão ao Descarte; Equipamentos e Contínuas ficam no campo.</li><li>Armadilhas são baixadas e só podem ser ativadas a partir do turno seguinte, quando a condição escrita acontece (ataque, invocação ou mágica do oponente). O jogo pergunta na hora.</li><li>Resposta única: cada ação abre uma janela de resposta para o oponente; não há corrente de respostas sobre respostas nesta versão.</li></ul>
+<h3>Fusão e Ritual</h3><ul><li><b>Combinação Perfeita</b>: envie ao Descarte monstros das famílias da receita (da mão ou campo) e invoque a Fusão do Deck de Fusão.</li><li><b>Rito da Renovação</b>: ofereça monstros cuja soma de Níveis seja 8+ e invoque o Titã da Restauração da mão.</li><li>Receitas descobertas ficam no Livro de Combinações.</li></ul>
+<h3>Determinismo</h3><p>Todo efeito é resolvido pelo próprio jogo; nenhum depende de interpretação dos jogadores.</p>`;
+function screenRules(){app.innerHTML=`<div class="scr">${hdr('Regras')}<div class="scroll rules">${RULES}</div></div>`;bindBack()}
+
+/* ======================= EVENTS ======================= */
+document.addEventListener('click',e=>{if(!G||!$('#board')||e.target.closest('.modal'))return;
+ const ph=e.target.closest('[data-ph]');if(ph){AU.sfx('click');if(G.mode==='net'){if(G.actRes){const r=G.actRes;G.actRes=null;r({a:'phase',ph:ph.dataset.ph})}return}if(phaseResolve&&!G.busy){const r=phaseResolve;phaseResolve=null;r(ph.dataset.ph)}return}
+ if(e.target.closest('#bmenu')){AU.sfx('click');gameMenu();return}
+ if(e.target.closest('#ll')){showLog();return}
+ const pile=e.target.closest('[data-pile]');if(pile){pileView(+pile.dataset.p,pile.dataset.pile);return}
+ const c=e.target.closest('.card[data-uid]');if(c&&c.dataset.uid){AU.sfx('click');cardTap(+c.dataset.uid)}});
+
+/* ======================= PvP ONLINE (lockstep via room presence) ======================= */
+const NET={R:null,role:'',code:'',name:'',deck:null,seed:0,out:[],recv:{},ack:-1,waiters:{},oppPeer:null,started:false,gave:false,last:'',gone:0,unsub:null};
+function doAct(desc,fn){if(G&&G.mode==='net'){if(G.actRes){const r=G.actRes;G.actRes=null;r(desc)}return}runAction(fn)}
+function netPresence(){if(!NET.R)return;const p={v:1,role:NET.role,name:NET.name,deck:NET.deck,seed:NET.role==='host'?NET.seed:null,out:NET.out,ack:NET.ack,gave:NET.gave||null};const j=JSON.stringify(p);if(j===NET.last)return;NET.last=j;NET.R.presence(p).catch(()=>{})}
+function netInput(p,localFn){const s=G.seq++;
+ if(p===G.me)return Promise.resolve(localFn()).then(v=>{NET.out.push([s,v]);netPresence();return v});
+ G.waitRemote=true;render();
+ return new Promise(res=>{const done=v=>{G.waitRemote=false;res(v)};if(s in NET.recv)done(NET.recv[s]);else NET.waiters[s]=done})}
+function onRemote(pr){if(!pr||!G||G.mode!=='net')return;
+ if(Array.isArray(pr.out))for(const e of pr.out){if(!Array.isArray(e)||typeof e[0]!=='number')continue;const s=e[0];if(!(s in NET.recv)){NET.recv[s]=e[1];if(s>NET.ack)NET.ack=s}const w=NET.waiters[s];if(w){delete NET.waiters[s];w(NET.recv[s])}}
+ if(typeof pr.ack==='number')NET.out=NET.out.filter(e=>e[0]>pr.ack);
+ netPresence();
+ if(pr.gave&&!G.over){G.over=true;G.winner=G.me;G.why='O oponente desistiu';endGame()}}
+async function netTurn(p){
+ while(!G.over){
+  const a=await netInput(p,()=>new Promise(res=>{G.actRes=res;render()}));G.actRes=null;
+  if(!a||typeof a!=='object')continue;
+  if(a.a==='phase'){if(a.ph==='battle'&&G.phase==='main1'&&G.turn>1){G.phase='battle';G.battleEnded=false;AU.sfx('phase')}else if(a.ph==='main2'&&G.phase==='battle'){G.phase='main2';AU.sfx('phase')}else if(a.ph==='end')break;render();continue}
+  const x=findUid(+a.u);if(!x||x.owner!==p)continue;const t=a.t?findUid(+a.t):null;const pl=PL(p);
+  G.busy=true;render();
+  try{
+   if(a.a==='summon'&&pl.hand.includes(x)&&canNormalSummon(p,x))await normalSummon(p,x,false);
+   else if(a.a==='set'&&pl.hand.includes(x)&&canNormalSummon(p,x))await normalSummon(p,x,true);
+   else if(a.a==='spell'&&pl.hand.includes(x)&&canActivate(p,x))await activateSpell(p,x);
+   else if(a.a==='trap'&&pl.hand.includes(x)&&D(x.id).type==='trap'&&freeSZ(p)>=0&&['main1','main2'].includes(G.phase))await setTrap(p,x);
+   else if(a.a==='attack'&&canAttack(p,x)&&(!t||PL(opp(p)).mz.includes(t))&&(t||!PL(opp(p)).mz.some(Boolean)))await declareAttack(p,x,t);
+   else if(a.a==='flip'&&pl.mz.includes(x)&&!x.faceUp&&x.sTurn<G.turn&&!x.posChanged&&['main1','main2'].includes(G.phase))await flipSummon(p,x);
+   else if(a.a==='pos'&&pl.mz.includes(x)&&x.faceUp&&x.sTurn<G.turn&&!x.posChanged&&['main1','main2'].includes(G.phase))changePos(x);
+  }finally{G.busy=false}
+  render()}}
+function netLeave(){try{if(NET.unsub)NET.unsub();if(NET.R)NET.R.leave()}catch(e){}Object.assign(NET,{R:null,out:[],recv:{},ack:-1,waiters:{},oppPeer:null,started:false,gave:false,last:'',gone:0,unsub:null})}
+function deckOk(d){return d&&typeof d.n==='string'&&Array.isArray(d.m)&&d.m.length===40&&d.m.every(id=>CARDS[id]&&['monster','ritual','spell','trap'].includes(CARDS[id].type))&&Array.isArray(d.x)&&d.x.length<=15&&d.x.every(id=>CARDS[id]&&CARDS[id].type==='fusion')}
+function netStart(o){const pr=o.presence;NET.oppPeer=o.peer;const host=NET.role==='host';
+ const hd=host?NET.deck:pr.deck,gd=host?pr.deck:NET.deck;const seed=host?NET.seed:pr.seed;
+ const hn=String(host?NET.name:pr.name||'Oponente').slice(0,20),gn=String(host?pr.name||'Oponente':NET.name).slice(0,20);
+ LASTM={mode:'net'};SPEED=store.get('fast',false)?.55:1;
+ newGame({name:hd.n,main:hd.m,extra:hd.x},{name:gd.n,main:gd.m,extra:gd.x},'net',seed,[hn,gn]);G.me=host?0:1;
+ app.innerHTML=`<div class="scr"><div id="board"></div></div>`;AU.music('battle');AU.sfx('summon');updateIntensity();render();onRemote(pr);gameLoop()}
+function netPeers(ch){const others=ch.peers.filter(p=>!p.isMe);
+ if(!NET.started){const want=NET.role==='host'?'guest':'host';const o=others.find(p=>p.presence&&p.presence.v===1&&p.presence.role===want&&deckOk(p.presence.deck)&&(want!=='host'||typeof p.presence.seed==='number'));
+  const st=document.getElementById('pvpst');if(st)st.textContent=o?'Oponente encontrado! Iniciando…':others.length?'Alguém entrou na sala, conectando…':'Aguardando o oponente entrar com o código…';
+  if(o){NET.started=true;setTimeout(()=>netStart(o),600)}return}
+ const o=ch.peers.find(p=>p.peer===NET.oppPeer);
+ if(o){if(NET.gone){NET.gone=0;toast('Oponente reconectado')}onRemote(o.presence)}
+ else if(!NET.gone&&G&&G.mode==='net'&&!G.over){NET.gone=Date.now();toast('Oponente desconectou. Aguardando 60 s…');setTimeout(()=>{if(NET.gone&&G&&G.mode==='net'&&!G.over){G.over=true;G.winner=G.me;G.why='Oponente desconectou (W.O.)';endGame()}},60000)}}
+
+function loadScript(u){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=u;e.onload=res;e.onerror=()=>rej(new Error('falha ao carregar'));document.head.append(e)})}
+async function mqttJoin(code){
+ if(!window.mqtt)await loadScript(window.__MQTTJS||'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js');
+ const id='tx'+Math.random().toString(36).slice(2,10),base='tintomax-tcg-v1/sala'+code+'/';
+ const c=window.mqtt.connect(window.__BROKER||'wss://broker.hivemq.com:8884/mqtt',{clientId:id,clean:true,reconnectPeriod:2000,connectTimeout:10000,keepalive:20,will:{topic:base+id,payload:'',qos:1,retain:true}});
+ const peers=new Map(),hs=[];let cur={},last='';
+ const snap=()=>[{peer:id,isMe:true,sameTab:true,presence:cur},...[...peers].map(([k,v])=>({peer:k,isMe:false,sameTab:false,presence:v}))];
+ const fire=()=>{const s=snap();hs.forEach(h=>{try{h({peers:s,joined:[],left:[],updated:[]})}catch(e){console.error(e)}})};
+ c.on('message',(t,b)=>{const pid=t.slice(base.length);if(pid===id||!pid)return;const str=b.toString();if(!str){peers.delete(pid)}else{try{const v=JSON.parse(str);if(v&&typeof v==='object'&&(!v.ts||Date.now()-v.ts<6*3600e3))peers.set(pid,v)}catch(e){}}fire()});
+ c.on('connect',()=>{c.subscribe(base+'+',{qos:1});if(last)c.publish(base+id,last,{qos:1,retain:true})});
+ await new Promise((res,rej)=>{const to=setTimeout(()=>{c.end(true);rej(new Error('tempo esgotado'))},12000);c.once('connect',()=>{clearTimeout(to);res()})});
+ return{presence:async p=>{cur=Object.assign({},cur,p,{ts:Date.now()});last=JSON.stringify(cur);if(c.connected)c.publish(base+id,last,{qos:1,retain:true})},
+  onPeers:(h,onErr)=>{hs.push(h);setTimeout(()=>h({peers:snap(),joined:[],left:[],updated:[]}),0);return()=>{const i=hs.indexOf(h);if(i>=0)hs.splice(i,1)}},
+  leave:async()=>{try{c.publish(base+id,'',{qos:1,retain:true},()=>c.end())}catch(e){c.end(true)}}}}
+async function screenPvP(){netLeave();const ds=allDecks();let dk=store.get('pvpdeck','fortaleza');if(!ds[dk])dk='fortaleza';const nm=store.get('pvpname','');
+ app.innerHTML=`<div class="scr">${hdr('PvP online')}<div class="scroll"><p class="mut">Cada jogador abre o jogo no próprio celular. Um cria a sala e passa o código de 4 dígitos; o outro entra com ele.</p>
+ <h3>Seu nome</h3><input id="pvpn" maxlength="20" value="${esc(nm)}" placeholder="Como o rival vai te ver" style="width:100%;min-height:46px;font:16px Barlow;border-radius:10px;border:1px solid #3a4470;background:#151a2b;color:var(--ink);padding:0 12px">
+ <h3>Seu deck</h3><div class="filters" id="pvpd">${Object.entries(ds).map(([k,d])=>`<button class="chip ${k===dk?'on':''}" data-d="${k}">${esc(d.name)}</button>`).join('')}</div>
+ <h3>Jogar</h3><div class="acts"><button class="btn pri" id="pvpc">Criar sala</button><div style="display:flex;gap:8px"><input id="pvpk" inputmode="numeric" maxlength="4" placeholder="Código" style="flex:1;min-height:46px;font:600 20px 'Barlow Condensed';letter-spacing:.3em;text-align:center;border-radius:10px;border:1px solid #3a4470;background:#151a2b;color:var(--ink)"><button class="btn gold" id="pvpj">Entrar</button></div></div>
+ <div id="pvpbox" style="margin-top:18px;text-align:center"></div></div></div>`;bindBack();
+ app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dk=b.dataset.d;store.set('pvpdeck',dk);app.querySelectorAll('[data-d]').forEach(c=>c.classList.toggle('on',c===b))});
+ const go=async(role,code)=>{const name=($('#pvpn').value||'').trim().slice(0,20)||(role==='host'?'Anfitrião':'Desafiante');store.set('pvpname',name);
+  const box=$('#pvpbox');box.innerHTML='<p class="mut">Conectando…</p>';
+  let R=null;const room=window.claude&&window.claude.use?await Promise.race([window.claude.use('room').catch(()=>null),new Promise(r=>setTimeout(()=>r(null),4000))]):null;
+  if(room){try{R=await room.join('tcg-'+code)}catch(e){R=null}}
+  if(!R){try{R=await mqttJoin(code)}catch(e){box.innerHTML=`<p style="color:#ff8a8a">Não foi possível conectar ao servidor de partidas (${esc(e&&e.message||'erro')}). Verifique a internet e tente de novo.</p>`;return}}
+  const d=ds[dk];Object.assign(NET,{R,role,code,name,deck:{n:d.name,m:d.main.slice(),x:d.extra.slice()},seed:Math.random()*2147483647|0});
+  box.innerHTML=`<div class="logo" style="font-size:56px;letter-spacing:.15em">${code}</div><p id="pvpst" class="mut">${role==='host'?'Passe este código ao seu oponente.':'Procurando a sala…'}</p><button class="btn sm" id="pvpx">Cancelar</button>`;
+  $('#pvpx').onclick=()=>{netLeave();screenPvP()};
+  NET.unsub=R.onPeers(netPeers,e=>{const st=document.getElementById('pvpst');if(st)st.textContent='Conexão perdida ('+e.code+').'});netPresence()};
+ $('#pvpc').onclick=()=>{AU.sfx('click');go('host',String(1000+Math.random()*9000|0))};
+ $('#pvpj').onclick=()=>{const c=($('#pvpk').value||'').replace(/\D/g,'');if(c.length!==4){toast('Digite o código de 4 dígitos');AU.sfx('error');return}AU.sfx('click');go('guest',c)}}
+
+/* ======================= AUTOTEST ======================= */
+let autoCount=0;function autoNext(){if(autoCount++>=Number(window.__N||20)){window.__done=true;return}const k=Object.keys(DECKS);startMatch(DECKS[k[autoCount%3]],DECKS[k[(autoCount+1)%3]],'auto')}
+window.__tcg={get G(){return G},get NET(){return NET}};
+if(AUTOTEST){autoNext()}else screenSplash();
+}
+</script>
+</body>
+</html>
